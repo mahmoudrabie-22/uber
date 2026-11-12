@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:uber/core/constants/colors.dart';
 
 class FloatingBottomNavBar extends StatelessWidget {
   final int currentIndex;

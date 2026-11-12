@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:uber/features/home/presentation/screens/navigation_widget.dart';
+import 'package:uber/features/home/presentation/widgets/navigation_widget.dart';
 import 'package:uber/features/signup/presentation/screens/signup_screen.dart';
 
 class AuthGate extends StatelessWidget {

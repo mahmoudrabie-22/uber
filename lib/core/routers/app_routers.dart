@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uber/core/constants/strings.dart';
 import 'package:uber/core/di/dependency_injection.dart';
 import 'package:uber/features/home/presentation/screens/home_screen.dart';
-import 'package:uber/features/home/presentation/screens/navigation_widget.dart';
+import 'package:uber/features/home/presentation/widgets/navigation_widget.dart';
 import 'package:uber/features/second_splash/get_started_screen.dart';
 import 'package:uber/features/second_splash/second_splash_screen.dart';
 import 'package:uber/features/signup/business_logic/auth_phone/auth_phone_cubit.dart';

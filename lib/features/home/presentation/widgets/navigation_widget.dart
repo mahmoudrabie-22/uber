@@ -24,8 +24,14 @@ class _NavigationWidgetState extends State<NavigationWidget> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBody: true,
-      backgroundColor: myBlack,
-      body: screens[currentIndex],
+      extendBodyBehindAppBar: true,
+      backgroundColor: const Color(0xff161616),
+
+      body: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        child: screens[currentIndex],
+      ),
 
       bottomNavigationBar: FloatingBottomNavBar(
         currentIndex: currentIndex,

@@ -1,262 +1,198 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uber/core/constants/colors.dart';
 
-class HomeScreen extends StatelessWidget {
+import 'dart:math' as math;
+
+import 'package:uber/features/home/business_logic/location/location_cubit.dart';
+import 'package:uber/features/home/business_logic/location/location_state.dart';
+import 'package:uber/features/home/presentation/widgets/appbar_successed.dart';
+import 'package:uber/features/home/presentation/widgets/custom_appbar.dart';
+import 'package:uber/features/home/presentation/widgets/custom_search_widget.dart';
+import 'package:uber/features/home/presentation/widgets/header_items_for_you.dart';
+import 'package:uber/features/home/presentation/widgets/items_for_you.dart';
+import 'package:uber/features/home/presentation/widgets/skeleton_widget.dart';
+
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  String? address;
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addObserver(this);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      context.read<LocationCubit>().initializeLocation();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<LocationCubit>().isEnableLocation();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<LocationCubit, LocationState>(
       listener: (context, state) {
-        if (state is LocationError) {
+        if (state.status == LocationStatus.error &&
+            state.errorMessage != null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message), backgroundColor: Colors.red),
+            SnackBar(
+              content: Text(state.errorMessage!),
+              backgroundColor: Colors.red,
+            ),
           );
         }
       },
+
       builder: (context, state) {
-        print('Location State: $state');
-        if (state is LocationLoading) {
-          return ListView(
+        final hasLocation = state.address != null && state.address!.isNotEmpty;
+
+        final showSuccessAppBar = hasLocation;
+
+        final showCustomAppBar =
+            !hasLocation ||
+            (state.isLocationStatusKnown && !state.isEnabledLocation);
+
+        return _buildHomeContent([
+          const SizedBox(height: 50),
+          if (showCustomAppBar)
+            CustomAppBar(
+              onTap: () {
+                context.read<LocationCubit>().handleLocationAction();
+              },
+            ),
+          SizedBox(height: 16),
+          if (showSuccessAppBar)
+            AppBarSuccessed(
+              onTap: () {
+                showBottomSheet(context);
+              },
+            ),
+
+          const SizedBox(height: 16),
+
+          if (!hasLocation && state.status == LocationStatus.loading)
+            const SkeletonWidget(),
+        ]);
+      },
+    );
+  }
+
+  Future<dynamic> showBottomSheet(BuildContext context) {
+    return showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Color(0xff161616),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          height: MediaQuery.of(context).size.height * 0.9,
+          child: Column(
             children: [
-              CustomAppBar(
-                onTap: () {
-                  context.read<LocationCubit>().getCurrentLocation();
-                },
-              ),
               SizedBox(height: 16),
-              SkeletonWidget(),
-              SizedBox(height: 16),
-              Image.asset('assets/images/uber_logo.png', width: 10, height: 25),
-              SizedBox(height: 16),
-              CustomSearchWidget(),
-              SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'For you',
-                      style: TextStyle(
-                        color: myGrayFont,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: myDarkGray,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Icon(Icons.arrow_forward, color: myGrayFont),
-                    ),
-                  ],
+              Text(
+                'Set Your Location',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: myGrayFont,
                 ),
               ),
               SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ItemForYou(
-                    imagePath: 'assets/animation/personal_character.json',
-                    title: 'Seniors',
-                  ),
-                  ItemForYou(
-                    imagePath: 'assets/animation/calendar.json',
-                    title: 'Reserve',
-                  ),
-                  ItemForYou(
-                    imagePath: 'assets/animation/car_for_you.json',
-                    title: 'Ride',
-                  ),
-                ],
+              CustomSearchWidget(
+                hintText: 'Search for a location',
+                isLater: false,
               ),
-            ],
-          );
-        } else if (state is LocationSuccess) {
-          return ListView(
-            children: [
-              SizedBox(height: 40),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              SizedBox(height: 16),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                decoration: BoxDecoration(
+                  color: myDarkGray,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     Container(
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
                         color: Colors.blueAccent,
-                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Current Location',
-                      style: TextStyle(color: myGrayFont, fontSize: 14),
-                    ),
-                    SizedBox(width: 8),
-                    Transform.rotate(
-                      angle:
-                          math.pi / 180 * 270, // Rotate the icon by 270 degrees
-                      child: Icon(
-                        Icons.arrow_back_ios,
-                        color: myGrayFont,
-                        size: 16,
+                    SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Current Location',
+                            style: TextStyle(
+                              color: myGrayFont,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          BlocBuilder<LocationCubit, LocationState>(
+                            builder: (context, state) {
+                              return Text(
+                                state.address ?? 'No saved location',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: myGrayFont,
+                                  fontSize: 12,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ),
-                    ),
-                    Spacer(),
-                    Icon(Icons.notifications, color: myGrayFont, size: 16),
-                    Text(
-                      'Inbox',
-                      style: TextStyle(color: myGrayFont, fontSize: 14),
                     ),
                   ],
                 ),
-              ),
-              SizedBox(height: 16),
-              Image.asset('assets/images/uber_logo.png', width: 10, height: 25),
-              SizedBox(height: 16),
-              CustomSearchWidget(),
-              SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'For you',
-                      style: TextStyle(
-                        color: myGrayFont,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: myDarkGray,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Icon(Icons.arrow_forward, color: myGrayFont),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ItemForYou(
-                    imagePath: 'assets/animation/personal_character.json',
-                    title: 'Seniors',
-                  ),
-                  ItemForYou(
-                    imagePath: 'assets/animation/calendar.json',
-                    title: 'Reserve',
-                  ),
-                  ItemForYou(
-                    imagePath: 'assets/animation/car_for_you.json',
-                    title: 'Ride',
-                  ),
-                ],
               ),
             ],
-          );
-        } else if (state is LocationError) {
-          print('Location State: ${state.message}');
-          return Center(child: Text('Error occurred'));
-        } else {
-          return ListView(
-            children: [
-              CustomAppBar(
-                onTap: () {
-                  context.read<LocationCubit>().saveUserLocation();
-                },
-              ),
-              SizedBox(height: 16),
-              SkeletonWidget(),
-              SizedBox(height: 16),
-              Image.asset('assets/images/uber_logo.png', width: 10, height: 25),
-              SizedBox(height: 16),
-              CustomSearchWidget(),
-              SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'For you',
-                      style: TextStyle(
-                        color: myGrayFont,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: myDarkGray,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Icon(Icons.arrow_forward, color: myGrayFont),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ItemForYou(
-                    imagePath: 'assets/animation/personal_character.json',
-                    title: 'Seniors',
-                  ),
-                  ItemForYou(
-                    imagePath: 'assets/animation/calendar.json',
-                    title: 'Reserve',
-                  ),
-                  ItemForYou(
-                    imagePath: 'assets/animation/car_for_you.json',
-                    title: 'Ride',
-                  ),
-                ],
-              ),
-            ],
-          );
-        }
+          ),
+        );
       },
     );
   }
-}
 
-class ItemForYou extends StatelessWidget {
-  const ItemForYou({super.key, required this.imagePath, required this.title});
-  final String imagePath;
-  final String title;
-  @override
-  Widget build(BuildContext context) {
-    return Column(
+  Widget _buildHomeContent(List<Widget> children) {
+    return ListView(
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: myDarkGray,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: Lottie.asset(
-              imagePath,
-              width: 48,
-              height: 48,
-              fit: BoxFit.contain,
-            ),
-          ),
-        ],
-      ),
+        ...children,
+        SizedBox(height: 16),
+        Image.asset('assets/images/uber_logo.png', width: 10, height: 25),
+        SizedBox(height: 16),
+        CustomSearchWidget(hintText: 'Where to?', isLater: true),
+        SizedBox(height: 16),
+        HeaderItemsForYou(),
+        SizedBox(height: 16),
+        ItemsForYou(),
+      ],
     );
   }
 }

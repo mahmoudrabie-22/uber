@@ -69,80 +69,58 @@ class LocationService {
     );
   }
 
-  Future<void> saveUserLocation({
-    required Position position,
-    required String address,
-  }) async {
-    final user = _auth.currentUser;
-
-    if (user == null) {
-      throw Exception('User is not authenticated');
-    }
-
-    await _firestore.collection('users').doc(user.uid).set({
-      'location': {
-        'latitude': position.latitude,
-        'longitude': position.longitude,
-        'address': address,
-        'updatedAt': FieldValue.serverTimestamp(),
-      },
-    }, SetOptions(merge: true));
-  }
-
   Future<String> getAddressFromCoordinates({
     required double latitude,
     required double longitude,
   }) async {
-    final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
-      'format': 'jsonv2',
+    final uri = Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
       'lat': latitude.toString(),
       'lon': longitude.toString(),
-      'addressdetails': '1',
-      'zoom': '18',
-      'accept-language': 'ar',
+      'lang': 'ar',
+      'apiKey': 'f4a6172428db44679337e465c1c0a960',
     });
 
     final response = await http
-        .get(
-          uri,
-          headers: {
-            'User-Agent': 'UberFlutterApp/1.0',
-            'Accept': 'application/json',
-          },
-        )
+        .get(uri, headers: {'Accept': 'application/json'})
         .timeout(const Duration(seconds: 15));
 
     if (response.statusCode != 200) {
-      throw Exception('Nominatim request failed: ${response.statusCode}');
+      throw Exception('Geoapify request failed: ${response.statusCode}');
     }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
 
-    final address = data['address'] as Map<String, dynamic>?;
+    // Geoapify returns features instead of address directly.
+    final features = data['features'] as List<dynamic>?;
 
-    if (address == null || address.isEmpty) {
+    if (features == null || features.isEmpty) {
       throw Exception('No address found for this location');
     }
 
-    final houseNumber = address['house_number']?.toString();
-    final road = address['road']?.toString();
+    final properties = features.first['properties'] as Map<String, dynamic>?;
+
+    if (properties == null || properties.isEmpty) {
+      throw Exception('No address details found');
+    }
+
+    final houseNumber = properties['housenumber']?.toString();
+    final street = properties['street']?.toString();
+
+    final streetAddress = [
+      houseNumber,
+      street,
+    ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
 
     final addressParts = <String?>[
-      [
-        houseNumber,
-        road,
-      ].where((part) => part != null && part.isNotEmpty).join(' '),
-
-      address['neighbourhood']?.toString(),
-      address['suburb']?.toString(),
-      address['quarter']?.toString(),
-      address['city_district']?.toString(),
-      address['city']?.toString() ??
-          address['town']?.toString() ??
-          address['village']?.toString(),
-      address['county']?.toString(),
-      address['state']?.toString(),
-      address['country']?.toString(),
+      streetAddress,
+      properties['suburb']?.toString(),
+      properties['district']?.toString(),
+      properties['city']?.toString() ??
+          properties['town']?.toString() ??
+          properties['village']?.toString(),
+      properties['county']?.toString(),
+      properties['state']?.toString(),
+      properties['country']?.toString(),
     ];
 
     final uniqueParts = <String>[];
@@ -160,13 +138,57 @@ class LocationService {
     }
 
     if (uniqueParts.isEmpty) {
-      return data['display_name']?.toString() ?? 'Unknown location';
+      return properties['formatted']?.toString() ?? 'Unknown location';
     }
 
     return uniqueParts.join('، ');
   }
 
-  Future<Map<String, dynamic>?> getSavedUserLocation() async {
+  // Save actual GPS location
+  Future<void> saveCurrentLocation({
+    required Position position,
+    required String address,
+  }) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('User is not authenticated');
+    }
+
+    await _firestore.collection('users').doc(user.uid).set({
+      'currentLocation': {
+        'latitude': position.latitude,
+        'longitude': position.longitude,
+        'address': address,
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+    }, SetOptions(merge: true));
+  }
+
+  // Save location selected by the user
+  Future<void> saveSelectedLocation({
+    required double latitude,
+    required double longitude,
+    required String address,
+  }) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('User is not authenticated');
+    }
+
+    await _firestore.collection('users').doc(user.uid).set({
+      'selectedLocation': {
+        'latitude': latitude,
+        'longitude': longitude,
+        'address': address,
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+    }, SetOptions(merge: true));
+  }
+
+  // Get both locations
+  Future<Map<String, dynamic>?> getSavedLocations() async {
     final user = _auth.currentUser;
 
     if (user == null) {
@@ -175,13 +197,33 @@ class LocationService {
 
     final document = await _firestore.collection('users').doc(user.uid).get();
 
-    final data = document.data();
-    final location = data?['location'];
-
-    if (location is! Map) {
-      return null;
-    }
-
-    return Map<String, dynamic>.from(location);
+    return document.data();
   }
+
+  Future<void> saveMapLocation({
+  required double latitude,
+  required double longitude,
+  required String address,
+}) async {
+  final user = _auth.currentUser;
+
+  if (user == null) {
+    throw Exception('User is not authenticated');
+  }
+
+  await _firestore.collection('users').doc(user.uid).set({
+    'selectedLocation': {
+      'latitude': latitude,
+      'longitude': longitude,
+      'address': address,
+      'updatedAt': FieldValue.serverTimestamp(),
+    },
+    'lastMapLocation': {
+      'latitude': latitude,
+      'longitude': longitude,
+      'address': address,
+      'updatedAt': FieldValue.serverTimestamp(),
+    },
+  }, SetOptions(merge: true));
+}
 }

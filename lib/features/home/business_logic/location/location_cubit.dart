@@ -11,37 +11,54 @@ class LocationCubit extends Cubit<LocationState> {
   LocationCubit({required this._locationServiceRepo})
     : super(const LocationState());
 
-  // Initialize saved address and GPS status.
+  // Initialize locations from Firebase
   Future<void> initializeLocation() async {
     try {
       final results = await Future.wait([
-        _locationServiceRepo.getSavedUserLocation(),
+        _locationServiceRepo.getSavedLocations(),
         Geolocator.isLocationServiceEnabled(),
       ]);
 
-      final savedLocation = results[0] as Map<String, dynamic>?;
+      final savedData = results[0] as Map<String, dynamic>?;
       final isEnabled = results[1] as bool;
 
-      final savedAddress = savedLocation?['address'] as String?;
+      final currentLocation =
+          savedData?['currentLocation'] as Map<String, dynamic>?;
 
-      final hasSavedAddress = savedAddress != null && savedAddress.isNotEmpty;
+      final selectedLocation =
+          savedData?['selectedLocation'] as Map<String, dynamic>?;
+
+      // Support old saved location data.
+      // We treat the old location as selected, not GPS.
+      final legacyLocation = savedData?['location'] as Map<String, dynamic>?;
+
+      final currentAddress = currentLocation?['address'] as String?;
+
+      final selectedAddress =
+          selectedLocation?['address'] as String? ??
+          legacyLocation?['address'] as String? ??
+          currentAddress;
 
       emit(
         state.copyWith(
-          status: hasSavedAddress
+          status: selectedAddress != null
               ? LocationStatus.success
               : LocationStatus.initial,
-          address: savedAddress,
-          clearAddress: !hasSavedAddress,
+          currentAddress: currentAddress,
+          clearCurrentAddress: currentAddress == null,
+          selectedAddress: selectedAddress,
+          clearSelectedAddress: selectedAddress == null,
           isEnabledLocation: isEnabled,
           isLocationStatusKnown: true,
           clearError: true,
         ),
       );
 
-      // Automatically update location if saved address exists
-      // and GPS is enabled.
-      if (hasSavedAddress && isEnabled) {
+      // If there is no selected location, use GPS as the default.
+      if (selectedAddress == null && isEnabled) {
+        await useCurrentLocation();
+      } else if (currentAddress == null && isEnabled) {
+        // Update GPS address without changing the selected location.
         await getCurrentLocation();
       }
     } catch (e, stackTrace) {
@@ -57,7 +74,52 @@ class LocationCubit extends Cubit<LocationState> {
     }
   }
 
-  // Check GPS status without losing saved address.
+  // Refresh both locations from Firebase
+  Future<void> refreshSavedLocation() async {
+    try {
+      final savedData = await _locationServiceRepo.getSavedLocations();
+
+      final currentLocation =
+          savedData?['currentLocation'] as Map<String, dynamic>?;
+
+      final selectedLocation =
+          savedData?['selectedLocation'] as Map<String, dynamic>?;
+
+      final legacyLocation = savedData?['location'] as Map<String, dynamic>?;
+
+      final currentAddress = currentLocation?['address'] as String?;
+
+      final selectedAddress =
+          selectedLocation?['address'] as String? ??
+          legacyLocation?['address'] as String? ??
+          currentAddress;
+
+      emit(
+        state.copyWith(
+          status: selectedAddress != null
+              ? LocationStatus.success
+              : LocationStatus.initial,
+          currentAddress: currentAddress,
+          clearCurrentAddress: currentAddress == null,
+          selectedAddress: selectedAddress,
+          clearSelectedAddress: selectedAddress == null,
+          clearError: true,
+        ),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('REFRESH LOCATION ERROR: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      emit(
+        state.copyWith(
+          status: LocationStatus.error,
+          errorMessage: e.toString(),
+        ),
+      );
+    }
+  }
+
+  // Check GPS status without changing selected location.
   Future<void> isEnableLocation() async {
     try {
       final wasEnabled = state.isEnabledLocation;
@@ -70,18 +132,32 @@ class LocationCubit extends Cubit<LocationState> {
       );
 
       // GPS changed from OFF to ON.
+      // Update current location only.
       if (enabled && wasKnown && !wasEnabled) {
         await getCurrentLocation();
       }
     } catch (e) {
+      debugPrint('CHECK GPS ERROR: $e');
+
       emit(
         state.copyWith(isEnabledLocation: false, isLocationStatusKnown: true),
       );
     }
   }
 
-  // Get current location and save it.
+  // User explicitly chooses Current Location.
+  // Update both currentLocation and selectedLocation.
+  Future<void> useCurrentLocation() async {
+    await _updateCurrentLocation(selectAsSelected: true);
+  }
+
+  // Get and save GPS location.
+  // By default, it does not change the selected location.
   Future<void> getCurrentLocation() async {
+    await _updateCurrentLocation(selectAsSelected: false);
+  }
+
+  Future<void> _updateCurrentLocation({required bool selectAsSelected}) async {
     emit(state.copyWith(status: LocationStatus.loading, clearError: true));
 
     try {
@@ -92,20 +168,69 @@ class LocationCubit extends Cubit<LocationState> {
         longitude: position.longitude,
       );
 
-      await _locationServiceRepo.saveUserLocation(
+      // Always save actual GPS location.
+      await _locationServiceRepo.saveCurrentLocation(
         position: position,
         address: newAddress,
+      );
+
+      if (selectAsSelected) {
+        // Save GPS location as the selected location too.
+        await _locationServiceRepo.saveSelectedLocation(
+          latitude: position.latitude,
+          longitude: position.longitude,
+          address: newAddress,
+        );
+      }
+
+      emit(
+        state.copyWith(
+          status: LocationStatus.success,
+          currentAddress: newAddress,
+          selectedAddress: selectAsSelected
+              ? newAddress
+              : state.selectedAddress,
+          clearError: true,
+        ),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('GET CURRENT LOCATION ERROR: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      emit(
+        state.copyWith(
+          status: LocationStatus.error,
+          errorMessage: e.toString(),
+        ),
+      );
+    }
+  }
+
+  // Save location selected from the map.
+  // This must never update currentLocation.
+  Future<void> saveSelectedLocation({
+    required double latitude,
+    required double longitude,
+    required String address,
+  }) async {
+    emit(state.copyWith(status: LocationStatus.loading, clearError: true));
+
+    try {
+      await _locationServiceRepo.saveSelectedLocation(
+        latitude: latitude,
+        longitude: longitude,
+        address: address,
       );
 
       emit(
         state.copyWith(
           status: LocationStatus.success,
-          address: newAddress,
+          selectedAddress: address,
           clearError: true,
         ),
       );
     } catch (e, stackTrace) {
-      debugPrint('LOCATION ERROR: $e');
+      debugPrint('SAVE SELECTED LOCATION ERROR: $e');
       debugPrintStack(stackTrace: stackTrace);
 
       emit(
@@ -127,12 +252,84 @@ class LocationCubit extends Cubit<LocationState> {
   }
 
   Future<void> handleLocationAction() async {
-  await isEnableLocation();
+    await isEnableLocation();
 
-  if (state.isEnabledLocation) {
-    await getCurrentLocation();
-  } else {
-    await openLocation();
+    if (state.isEnabledLocation) {
+      await useCurrentLocation();
+    } else {
+      await openLocation();
+    }
   }
-}
+
+  Future<void> saveMapLocation({
+    required double latitude,
+    required double longitude,
+    required String address,
+  }) async {
+    emit(state.copyWith(status: LocationStatus.loading, clearError: true));
+
+    try {
+      await _locationServiceRepo.saveMapLocation(
+        latitude: latitude,
+        longitude: longitude,
+        address: address,
+      );
+
+      emit(
+        state.copyWith(
+          status: LocationStatus.success,
+          selectedAddress: address,
+          lastMapAddress: address,
+          lastMapLatitude: latitude,
+          lastMapLongitude: longitude,
+          clearError: true,
+        ),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('SAVE MAP LOCATION ERROR: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      emit(
+        state.copyWith(
+          status: LocationStatus.error,
+          errorMessage: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> selectLastMapLocation() async {
+    final latitude = state.lastMapLatitude;
+    final longitude = state.lastMapLongitude;
+    final address = state.lastMapAddress;
+
+    if (latitude == null || longitude == null || address == null) {
+      return;
+    }
+
+    emit(state.copyWith(status: LocationStatus.loading, clearError: true));
+
+    try {
+      await _locationServiceRepo.saveSelectedLocation(
+        latitude: latitude,
+        longitude: longitude,
+        address: address,
+      );
+
+      emit(
+        state.copyWith(
+          status: LocationStatus.success,
+          selectedAddress: address,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          status: LocationStatus.error,
+          errorMessage: e.toString(),
+        ),
+      );
+    }
+  }
 }

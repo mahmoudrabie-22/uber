@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:uber/core/constants/colors.dart';
 
-import 'dart:math' as math;
+import 'package:uber/core/constants/colors.dart';
+import 'package:uber/core/constants/styles.dart';
 
 import 'package:uber/features/home/business_logic/location/location_cubit.dart';
 import 'package:uber/features/home/business_logic/location/location_state.dart';
+
+import 'package:uber/features/home/presentation/screens/map_screen.dart';
+
 import 'package:uber/features/home/presentation/widgets/appbar_successed.dart';
 import 'package:uber/features/home/presentation/widgets/custom_appbar.dart';
 import 'package:uber/features/home/presentation/widgets/custom_search_widget.dart';
@@ -21,7 +26,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  String? address;
   @override
   void initState() {
     super.initState();
@@ -52,6 +56,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return BlocConsumer<LocationCubit, LocationState>(
       listener: (context, state) {
+        debugPrint('CURRENT ADDRESS: ${state.currentAddress}');
+        debugPrint('SELECTED ADDRESS: ${state.selectedAddress}');
+
+        debugPrint(
+          'HOME CUBIT HASH: ${identityHashCode(context.read<LocationCubit>())}',
+        );
+
         if (state.status == LocationStatus.error &&
             state.errorMessage != null) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -62,9 +73,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           );
         }
       },
-
       builder: (context, state) {
-        final hasLocation = state.address != null && state.address!.isNotEmpty;
+        final hasLocation =
+            state.selectedAddress != null && state.selectedAddress!.isNotEmpty;
 
         final showSuccessAppBar = hasLocation;
 
@@ -73,44 +84,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             (state.isLocationStatusKnown && !state.isEnabledLocation);
 
         return _buildHomeContent([
-          const SizedBox(height: 50),
+          if (showSuccessAppBar && !showCustomAppBar)
+            const SizedBox(height: 30),
+
           if (showCustomAppBar)
             CustomAppBar(
               onTap: () {
                 context.read<LocationCubit>().handleLocationAction();
               },
             ),
-          SizedBox(height: 16),
+
+          const SizedBox(height: 16),
+
           if (showSuccessAppBar)
             AppBarSuccessed(
-              onTap: () {
-                showBottomSheet(context);
-              },
+              address: state.selectedAddress!,
+              onTap: () => showBottomSheet(context),
             ),
 
           const SizedBox(height: 16),
 
-          if (!hasLocation && state.status == LocationStatus.loading)
-            const SkeletonWidget(),
+          if (!hasLocation) const SkeletonWidget(),
         ]);
       },
     );
   }
 
-  Future<dynamic> showBottomSheet(BuildContext context) {
-    return showModalBottomSheet(
+  Future<void> showBottomSheet(BuildContext context) async {
+    await showModalBottomSheet(
       context: context,
-      builder: (context) {
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
         return Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: Color(0xff161616),
             borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
           ),
-          height: MediaQuery.of(context).size.height * 0.9,
+          height: MediaQuery.of(sheetContext).size.height * 0.9,
           child: Column(
             children: [
-              SizedBox(height: 16),
-              Text(
+              const SizedBox(height: 16),
+
+              const Text(
                 'Set Your Location',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -119,58 +135,72 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   color: myGrayFont,
                 ),
               ),
-              SizedBox(height: 16),
-              CustomSearchWidget(
+
+              const SizedBox(height: 16),
+
+              const CustomSearchWidget(
                 hintText: 'Search for a location',
                 isLater: false,
               ),
-              SizedBox(height: 16),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                decoration: BoxDecoration(
-                  color: myDarkGray,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        color: Colors.blueAccent,
+
+              const SizedBox(height: 16),
+
+              const LocationItem(isCurrent: true),
+              SizedBox(height: 16,),
+
+              BlocBuilder<LocationCubit, LocationState>(
+                builder: (context, state) {
+                  if (state.lastMapAddress == null ||
+                      state.lastMapAddress!.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: LocationItem(isCurrent: false),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              GestureDetector(
+                onTap: () async {
+                  final result = await Navigator.push(
+                    sheetContext,
+                    MaterialPageRoute(builder: (_) => const MapScreen()),
+                  );
+
+                  if (!mounted || result == null) return;
+
+                  // MapScreen already saved selectedLocation through Cubit.
+                  // Close Bottom Sheet after successful saving.
+                  if (sheetContext.mounted) {
+                    Navigator.pop(sheetContext);
+                  }
+
+                  // Refresh the saved values from Firebase.
+                  await context.read<LocationCubit>().refreshSavedLocation();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: myDarkGray,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.pin_drop, color: myGrayFont, size: 24),
+                      SizedBox(width: 8),
+                      Text(
+                        'Set location on map',
+                        style: TextStyle(color: myGrayFont, fontSize: 16),
                       ),
-                    ),
-                    SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Current Location',
-                            style: TextStyle(
-                              color: myGrayFont,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          BlocBuilder<LocationCubit, LocationState>(
-                            builder: (context, state) {
-                              return Text(
-                                state.address ?? 'No saved location',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: myGrayFont,
-                                  fontSize: 12,
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -184,15 +214,109 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return ListView(
       children: [
         ...children,
-        SizedBox(height: 16),
+
+        const SizedBox(height: 8),
+
         Image.asset('assets/images/uber_logo.png', width: 10, height: 25),
-        SizedBox(height: 16),
-        CustomSearchWidget(hintText: 'Where to?', isLater: true),
-        SizedBox(height: 16),
-        HeaderItemsForYou(),
-        SizedBox(height: 16),
-        ItemsForYou(),
+
+        const SizedBox(height: 16),
+
+        const CustomSearchWidget(hintText: 'Where to?', isLater: true),
+
+        const SizedBox(height: 16),
+
+        const HeaderItemsForYou(),
+
+        const SizedBox(height: 8),
+
+        const ItemsForYou(),
       ],
+    );
+  }
+}
+
+class LocationItem extends StatelessWidget {
+  const LocationItem({super.key, required this.isCurrent});
+  final bool isCurrent;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<LocationCubit, LocationState>(
+      builder: (context, state) {
+        final address = isCurrent ? state.currentAddress : state.lastMapAddress;
+        final isLoading = state.status == LocationStatus.loading;
+
+        return GestureDetector(
+          onTap: isLoading
+              ? null
+              : () async {
+                  final cubit = context.read<LocationCubit>();
+
+                  if (isCurrent) {
+                    await cubit.useCurrentLocation();
+                  } else {
+                    await cubit.selectLastMapLocation();
+                  }
+
+                  if (!context.mounted) return;
+
+                  if (cubit.state.status == LocationStatus.success) {
+                    Navigator.pop(context);
+                  }
+                },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: BoxDecoration(
+              color: myDarkGray,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    color: Colors.blueAccent,
+                  ),
+                ),
+
+                const SizedBox(width: 16),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isCurrent ? 'Current Location' : 'Other Location',
+                        style: TextStyle(
+                          color: myGrayFont,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      Text(
+                        address ?? 'No Location Exist',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: myGrayFont, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (isLoading)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

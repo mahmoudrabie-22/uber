@@ -4,8 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:uber/core/constants/colors.dart';
 
 class AppBarSuccessed extends StatelessWidget {
-  const AppBarSuccessed({super.key, this.onTap});
+  const AppBarSuccessed({
+    super.key,
+    this.onTap,
+    required this.address,
+  });
+
   final void Function()? onTap;
+  final String address;
 
   @override
   Widget build(BuildContext context) {
@@ -21,20 +27,24 @@ class AppBarSuccessed extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
             ),
           ),
-          SizedBox(width: 8),
-          GestureDetector(
-            onTap: onTap,
-            child: Text(
-              'Current Location',
-              style: TextStyle(color: myGrayFont, fontSize: 14),
+          const SizedBox(width: 8),
+          Expanded(
+            child: GestureDetector(
+              onTap: onTap,
+              child: Text(
+                address,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: myGrayFont, fontSize: 14),
+              ),
             ),
           ),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
           Transform.rotate(
-            angle: math.pi / 180 * 270, // Rotate the icon by 270 degrees
+            angle: math.pi / 180 * 270,
             child: Icon(Icons.arrow_back_ios, color: myGrayFont, size: 16),
           ),
-          Spacer(),
+          const Spacer(),
           Icon(Icons.notifications, color: myGrayFont, size: 16),
           Text('Inbox', style: TextStyle(color: myGrayFont, fontSize: 14)),
         ],

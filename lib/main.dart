@@ -1,12 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:geocoding/geocoding.dart';
 import 'package:uber/core/constants/strings.dart';
 import 'package:uber/core/di/dependency_injection.dart';
 import 'package:uber/core/helpers/auth_gate.dart';
 import 'package:uber/core/routers/app_routers.dart';
-import 'package:uber/core/services/location_service.dart';
 import 'package:uber/features/home/business_logic/location/location_cubit.dart';
 import 'package:uber/features/home/business_logic/repositories/location_service_repo.dart';
 

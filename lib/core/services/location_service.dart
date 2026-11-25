@@ -201,29 +201,26 @@ class LocationService {
   }
 
   Future<void> saveMapLocation({
-  required double latitude,
-  required double longitude,
-  required String address,
-}) async {
-  final user = _auth.currentUser;
+    required double latitude,
+    required double longitude,
+    required String address,
+  }) async {
+    final user = _auth.currentUser;
 
-  if (user == null) {
-    throw Exception('User is not authenticated');
+    if (user == null) {
+      throw Exception('User is not authenticated');
+    }
+
+    final locationData = {
+      'latitude': latitude,
+      'longitude': longitude,
+      'address': address,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    await _firestore.collection('users').doc(user.uid).set({
+      'selectedLocation': locationData,
+      'lastMapLocation': locationData,
+    }, SetOptions(merge: true));
   }
-
-  await _firestore.collection('users').doc(user.uid).set({
-    'selectedLocation': {
-      'latitude': latitude,
-      'longitude': longitude,
-      'address': address,
-      'updatedAt': FieldValue.serverTimestamp(),
-    },
-    'lastMapLocation': {
-      'latitude': latitude,
-      'longitude': longitude,
-      'address': address,
-      'updatedAt': FieldValue.serverTimestamp(),
-    },
-  }, SetOptions(merge: true));
-}
 }

@@ -1,15 +1,13 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:uber/core/constants/colors.dart';
-import 'package:uber/core/constants/styles.dart';
+import 'package:uber/core/constants/strings.dart';
 
 import 'package:uber/features/home/business_logic/location/location_cubit.dart';
 import 'package:uber/features/home/business_logic/location/location_state.dart';
 
-import 'package:uber/features/home/presentation/screens/map_screen.dart';
 
 import 'package:uber/features/home/presentation/widgets/appbar_successed.dart';
 import 'package:uber/features/home/presentation/widgets/custom_appbar.dart';
@@ -146,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: 16),
 
               const LocationItem(isCurrent: true),
-              SizedBox(height: 16,),
+              SizedBox(height: 16),
 
               BlocBuilder<LocationCubit, LocationState>(
                 builder: (context, state) {
@@ -166,21 +164,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
               GestureDetector(
                 onTap: () async {
-                  final result = await Navigator.push(
+                  final result = await Navigator.pushNamed(
                     sheetContext,
-                    MaterialPageRoute(builder: (_) => const MapScreen()),
+                    mapScreenRoute,
                   );
 
                   if (!mounted || result == null) return;
 
-                  // MapScreen already saved selectedLocation through Cubit.
-                  // Close Bottom Sheet after successful saving.
-                  if (sheetContext.mounted) {
+                  final location = result as Map<String, dynamic>;
+
+                  final isSaved = await context
+                      .read<LocationCubit>()
+                      .saveOtherLocation(
+                        latitude: (location['latitude'] as num).toDouble(),
+                        longitude: (location['longitude'] as num).toDouble(),
+                        address: location['address'] as String,
+                      );
+
+                  if (!mounted) return;
+
+                  if (isSaved && sheetContext.mounted) {
                     Navigator.pop(sheetContext);
                   }
-
-                  // Refresh the saved values from Firebase.
-                  await context.read<LocationCubit>().refreshSavedLocation();
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(

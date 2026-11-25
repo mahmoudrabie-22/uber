@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uber/core/constants/strings.dart';
 import 'package:uber/core/di/dependency_injection.dart';
-import 'package:uber/features/home/business_logic/location/location_cubit.dart';
-import 'package:uber/features/home/business_logic/repositories/location_service_repo.dart';
 import 'package:uber/features/home/presentation/screens/home_screen.dart';
 import 'package:uber/features/home/presentation/widgets/navigation_widget.dart';
+import 'package:uber/features/map/business_logic/cubits/map_cubit/map_cubit.dart';
+import 'package:uber/features/map/presentation/map_screen.dart';
 import 'package:uber/features/second_splash/get_started_screen.dart';
 import 'package:uber/features/second_splash/second_splash_screen.dart';
 import 'package:uber/features/signup/business_logic/auth_phone/auth_phone_cubit.dart';
@@ -63,9 +63,7 @@ class AppRouters {
         return MaterialPageRoute(builder: (_) => const GetStartedScreen());
 
       case navScreenRoute:
-        return MaterialPageRoute(
-          builder: (_) => const NavigationWidget(),
-        );
+        return MaterialPageRoute(builder: (_) => const NavigationWidget());
 
       case homeScreenRoute:
         return MaterialPageRoute(builder: (_) => HomeScreen());
@@ -84,7 +82,13 @@ class AppRouters {
             child: OTPScreen(args: args),
           ),
         );
-
+      case mapScreenRoute:
+        return MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (_) => getIt<MapCubit>(),
+            child: const MapScreen(),
+          ),
+        );
       case enterEmailAndPasswordScreenRoute:
         return MaterialPageRoute(
           builder: (_) => BlocProvider(

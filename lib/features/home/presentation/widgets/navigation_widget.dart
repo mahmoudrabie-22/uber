@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:uber/core/constants/colors.dart';
 import 'package:uber/core/widgets/bottom_nav_bar.dart';
 import 'package:uber/features/home/presentation/screens/home_screen.dart';
 

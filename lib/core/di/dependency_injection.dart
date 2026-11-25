@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 import 'package:uber/core/services/location_service.dart';
 import 'package:uber/features/home/business_logic/location/location_cubit.dart';
+import 'package:uber/features/map/business_logic/cubits/map_cubit/map_cubit.dart';
+import 'package:uber/features/map/business_logic/repos/map_repository.dart';
+import 'package:uber/features/map/data/services/map_service.dart';
 import 'package:uber/features/signup/business_logic/repositories/email_auth_repository.dart';
 
 import 'package:uber/features/signup/business_logic/repositories/get_countries_repository.dart';
@@ -55,5 +58,15 @@ void configureDependencies() {
   // Location Cubit
   getIt.registerFactory<LocationCubit>(
     () => LocationCubit(locationServiceRepo: getIt<LocationServiceRepo>()),
+  );
+
+  getIt.registerLazySingleton<MapService>(
+    () => MapService(locationServiceRepo: getIt<LocationServiceRepo>()),
+  );
+  getIt.registerLazySingleton<MapRepository>(
+    () => MapRepository(mapService: getIt<MapService>()),
+  );
+  getIt.registerFactory<MapCubit>(
+    () => MapCubit(mapRepository: getIt<MapRepository>()),
   );
 }

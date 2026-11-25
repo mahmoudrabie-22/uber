@@ -12,6 +12,7 @@ class LocationCubit extends Cubit<LocationState> {
     : super(const LocationState());
 
   // Initialize locations from Firebase
+
   Future<void> initializeLocation() async {
     try {
       final results = await Future.wait([
@@ -22,14 +23,19 @@ class LocationCubit extends Cubit<LocationState> {
       final savedData = results[0] as Map<String, dynamic>?;
       final isEnabled = results[1] as bool;
 
+      // Actual GPS location
       final currentLocation =
           savedData?['currentLocation'] as Map<String, dynamic>?;
 
+      // Currently selected location
       final selectedLocation =
           savedData?['selectedLocation'] as Map<String, dynamic>?;
 
-      // Support old saved location data.
-      // We treat the old location as selected, not GPS.
+      // Last location selected from the map
+      final lastMapLocation =
+          savedData?['lastMapLocation'] as Map<String, dynamic>?;
+
+      // Support old saved location data
       final legacyLocation = savedData?['location'] as Map<String, dynamic>?;
 
       final currentAddress = currentLocation?['address'] as String?;
@@ -39,26 +45,41 @@ class LocationCubit extends Cubit<LocationState> {
           legacyLocation?['address'] as String? ??
           currentAddress;
 
+      final lastMapAddress = lastMapLocation?['address'] as String?;
+
+      final lastMapLatitude = (lastMapLocation?['latitude'] as num?)
+          ?.toDouble();
+
+      final lastMapLongitude = (lastMapLocation?['longitude'] as num?)
+          ?.toDouble();
+
       emit(
         state.copyWith(
           status: selectedAddress != null
               ? LocationStatus.success
               : LocationStatus.initial,
+
           currentAddress: currentAddress,
           clearCurrentAddress: currentAddress == null,
+
           selectedAddress: selectedAddress,
           clearSelectedAddress: selectedAddress == null,
+
+          lastMapAddress: lastMapAddress,
+          lastMapLatitude: lastMapLatitude,
+          lastMapLongitude: lastMapLongitude,
+
           isEnabledLocation: isEnabled,
           isLocationStatusKnown: true,
           clearError: true,
         ),
       );
 
-      // If there is no selected location, use GPS as the default.
+      // If there is no selected location, use GPS as default.
       if (selectedAddress == null && isEnabled) {
         await useCurrentLocation();
       } else if (currentAddress == null && isEnabled) {
-        // Update GPS address without changing the selected location.
+        // Update GPS address without changing selected location.
         await getCurrentLocation();
       }
     } catch (e, stackTrace) {
@@ -261,7 +282,7 @@ class LocationCubit extends Cubit<LocationState> {
     }
   }
 
-  Future<void> saveMapLocation({
+  Future<bool> saveOtherLocation({
     required double latitude,
     required double longitude,
     required String address,
@@ -269,6 +290,7 @@ class LocationCubit extends Cubit<LocationState> {
     emit(state.copyWith(status: LocationStatus.loading, clearError: true));
 
     try {
+      // Save the location in Firebase
       await _locationServiceRepo.saveMapLocation(
         latitude: latitude,
         longitude: longitude,
@@ -278,15 +300,22 @@ class LocationCubit extends Cubit<LocationState> {
       emit(
         state.copyWith(
           status: LocationStatus.success,
-          selectedAddress: address,
+
+          // Save as the last map location
           lastMapAddress: address,
           lastMapLatitude: latitude,
           lastMapLongitude: longitude,
+
+          // Make it the currently selected location
+          selectedAddress: address,
+
           clearError: true,
         ),
       );
+
+      return true;
     } catch (e, stackTrace) {
-      debugPrint('SAVE MAP LOCATION ERROR: $e');
+      debugPrint('SAVE OTHER LOCATION ERROR: $e');
       debugPrintStack(stackTrace: stackTrace);
 
       emit(
@@ -295,6 +324,8 @@ class LocationCubit extends Cubit<LocationState> {
           errorMessage: e.toString(),
         ),
       );
+
+      return false;
     }
   }
 

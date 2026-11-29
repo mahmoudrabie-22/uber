@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
-import 'package:uber/core/services/location_service.dart';
+import 'package:uber/features/home/data/services/location_service.dart';
 import 'package:uber/features/home/business_logic/location/location_cubit.dart';
 import 'package:uber/features/map/business_logic/cubits/map_cubit/map_cubit.dart';
 import 'package:uber/features/map/business_logic/repos/map_repository.dart';

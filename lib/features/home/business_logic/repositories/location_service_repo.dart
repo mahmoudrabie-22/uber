@@ -1,13 +1,10 @@
-
 import 'package:geolocator/geolocator.dart';
-import 'package:uber/core/services/location_service.dart';
+import 'package:uber/features/home/data/services/location_service.dart';
 
 class LocationServiceRepo {
   final LocationService _locationService;
 
-  LocationServiceRepo({
-    required LocationService locationService,
-  }) : _locationService = locationService;
+  LocationServiceRepo({required this._locationService});
 
   // Get current GPS position
   Future<Position> getCurrentLocation() async {
@@ -56,19 +53,24 @@ class LocationServiceRepo {
 
   // Open location settings
   Future<void> openLocation() async {
-    await
-     _locationService.openLocation();
+    await _locationService.openLocation();
   }
 
   Future<void> saveMapLocation({
-  required double latitude,
-  required double longitude,
-  required String address,
-}) async {
-  await _locationService.saveMapLocation(
-    latitude: latitude,
-    longitude: longitude,
-    address: address,
-  );
-}
+    required double latitude,
+    required double longitude,
+    required String address,
+  }) async {
+    await _locationService.saveMapLocation(
+      latitude: latitude,
+      longitude: longitude,
+      address: address,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> searchPlaces({
+    required String query,
+  }) async {
+    return _locationService.searchPlaces(query: query);
+  }
 }

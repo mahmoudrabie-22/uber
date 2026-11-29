@@ -1,12 +1,6 @@
-
 import 'package:meta/meta.dart';
 
-enum LocationStatus {
-  initial,
-  loading,
-  success,
-  error,
-}
+enum LocationStatus { initial, loading, success, error }
 
 @immutable
 class LocationState {
@@ -29,6 +23,11 @@ class LocationState {
 
   final String? errorMessage;
 
+  // Place search
+  final List<Map<String, dynamic>> searchResults;
+  final bool isSearching;
+  final String? searchError;
+
   const LocationState({
     this.status = LocationStatus.initial,
     this.currentAddress,
@@ -39,6 +38,9 @@ class LocationState {
     this.isEnabledLocation = false,
     this.isLocationStatusKnown = false,
     this.errorMessage,
+    this.searchResults = const [],
+    this.isSearching = false,
+    this.searchError,
   });
 
   LocationState copyWith({
@@ -60,6 +62,12 @@ class LocationState {
 
     String? errorMessage,
     bool clearError = false,
+
+    List<Map<String, dynamic>>? searchResults,
+    bool clearSearchResults = false,
+    bool? isSearching,
+    String? searchError,
+    bool clearSearchError = false,
   }) {
     return LocationState(
       status: status ?? this.status,
@@ -84,14 +92,20 @@ class LocationState {
           ? null
           : lastMapLongitude ?? this.lastMapLongitude,
 
-      isEnabledLocation:
-          isEnabledLocation ?? this.isEnabledLocation,
+      isEnabledLocation: isEnabledLocation ?? this.isEnabledLocation,
 
       isLocationStatusKnown:
           isLocationStatusKnown ?? this.isLocationStatusKnown,
 
-      errorMessage:
-          clearError ? null : errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+
+      searchResults: clearSearchResults
+          ? const []
+          : searchResults ?? this.searchResults,
+
+      isSearching: isSearching ?? this.isSearching,
+
+      searchError: clearSearchError ? null : searchError ?? this.searchError,
     );
   }
 }

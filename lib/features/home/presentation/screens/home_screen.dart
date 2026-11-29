@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -7,7 +6,6 @@ import 'package:uber/core/constants/strings.dart';
 
 import 'package:uber/features/home/business_logic/location/location_cubit.dart';
 import 'package:uber/features/home/business_logic/location/location_state.dart';
-
 
 import 'package:uber/features/home/presentation/widgets/appbar_successed.dart';
 import 'package:uber/features/home/presentation/widgets/custom_appbar.dart';
@@ -139,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const CustomSearchWidget(
                 hintText: 'Search for a location',
                 isLater: false,
+                enableLocationSearch: true,
               ),
 
               const SizedBox(height: 16),

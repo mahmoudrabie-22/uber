@@ -12,6 +12,7 @@ class LocationCubit extends Cubit<LocationState> {
     : super(const LocationState());
 
   // Initialize locations from Firebase
+  int _searchRequestId = 0;
 
   Future<void> initializeLocation() async {
     try {
@@ -361,6 +362,36 @@ class LocationCubit extends Cubit<LocationState> {
           errorMessage: e.toString(),
         ),
       );
+    }
+  }
+
+  Future<void> searchPlaces(String query) async {
+    final requestId = ++_searchRequestId;
+
+    if (query.trim().isEmpty) {
+      emit(
+        state.copyWith(
+          isSearching: false,
+          clearSearchResults: true,
+          clearSearchError: true,
+        ),
+      );
+      return;
+    }
+
+    try {
+      emit(state.copyWith(isSearching: true, clearSearchError: true));
+
+      final results = await _locationServiceRepo.searchPlaces(query: query);
+
+      // Ignore outdated search responses.
+      if (requestId != _searchRequestId) return;
+
+      emit(state.copyWith(isSearching: false, searchResults: results));
+    } catch (e) {
+      if (requestId != _searchRequestId) return;
+
+      emit(state.copyWith(isSearching: false, searchError: e.toString()));
     }
   }
 }

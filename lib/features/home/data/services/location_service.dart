@@ -223,4 +223,45 @@ class LocationService {
       'lastMapLocation': locationData,
     }, SetOptions(merge: true));
   }
+
+  Future<List<Map<String, dynamic>>> searchPlaces({
+    required String query,
+  }) async {
+    if (query.trim().isEmpty) {
+      return [];
+    }
+
+    final uri = Uri.https('api.geoapify.com', '/v1/geocode/search', {
+      'text': query.trim(),
+      'format': 'json',
+      'limit': '5',
+      'lang': 'ar',
+      'filter': 'countrycode:eg',
+      'apiKey': 'f4a6172428db44679337e465c1c0a960',
+    });
+
+    final response = await http
+        .get(uri, headers: {'Accept': 'application/json'})
+        .timeout(const Duration(seconds: 15));
+
+    if (response.statusCode != 200) {
+      throw Exception('Place search failed: ${response.statusCode}');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+
+    final results = data['results'] as List<dynamic>?;
+
+    if (results == null || results.isEmpty) {
+      return [];
+    }
+
+    return results.map((place) {
+      return {
+        'address': place['formatted'] ?? '',
+        'latitude': (place['lat'] as num).toDouble(),
+        'longitude': (place['lon'] as num).toDouble(),
+      };
+    }).toList();
+  }
 }

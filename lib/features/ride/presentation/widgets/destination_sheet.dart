@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:uber/core/constants/colors.dart';
 import 'package:uber/core/constants/strings.dart';
+import 'package:uber/core/theme/app_colors.dart';
+import 'package:uber/core/theme/app_spacing.dart';
+import 'package:uber/core/theme/app_typography.dart';
+import 'package:uber/core/widgets/ui/app_card.dart';
+import 'package:uber/core/widgets/ui/app_top_bar.dart';
 import 'package:uber/features/passenger/home/business_logic/location/location_cubit.dart';
 import 'package:uber/features/passenger/home/presentation/widgets/custom_search_widget.dart';
 import 'package:uber/features/ride/data/models/ride_place.dart';
@@ -45,28 +49,44 @@ class DestinationSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: MediaQuery.of(context).size.height * 0.9,
+      height: MediaQuery.sizeOf(context).height * 0.9,
       decoration: const BoxDecoration(
-        color: myVeryDarkGray,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        color: AppColors.background,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
         top: false,
         child: Column(
           children: [
-            const SizedBox(height: 16),
-
-            const Text(
-              'Where to?',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+            Container(
+              width: 42,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHigh,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
             ),
-
-            const SizedBox(height: 8),
-
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                0,
+                AppSpacing.screen,
+                AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('Where to?', style: AppTypography.headline),
+                  ),
+                  AppRoundButton(
+                    icon: Icons.close,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
             CustomSearchWidget(
               hintText: 'Search for a destination',
               isLater: false,
@@ -82,32 +102,37 @@ class DestinationSheet extends StatelessWidget {
                 );
               },
             ),
-
-            const SizedBox(height: 8),
-
+            const SizedBox(height: AppSpacing.md),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GestureDetector(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screen,
+              ),
+              child: AppCard(
+                showShadow: false,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.lg,
+                ),
                 onTap: () => _pickOnMap(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: myDarkGray,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.pin_drop, color: myGrayFont, size: 24),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Set destination on map',
-                        style: TextStyle(color: myGrayFont, fontSize: 16),
-                      ),
-                    ],
-                  ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.pin_drop_outlined,
+                      color: AppColors.accent,
+                      size: 22,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Text(
+                      'Set destination on map',
+                      style: AppTypography.bodyStrong,
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      Icons.arrow_forward_ios,
+                      color: AppColors.textMuted,
+                      size: 14,
+                    ),
+                  ],
                 ),
               ),
             ),

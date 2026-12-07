@@ -106,6 +106,7 @@ class RideModel {
     required this.id,
     required this.passengerId,
     required this.passengerName,
+    this.passengerPhone = '',
     required this.pickup,
     required this.destination,
     required this.distanceMeters,
@@ -124,12 +125,18 @@ class RideModel {
     this.cancelledAt,
     this.cancelledBy,
     this.cancellationReason,
+    this.driverRating,
+    this.driverRatingTags = const [],
   });
 
   final String id;
 
   final String passengerId;
   final String passengerName;
+
+  /// The passenger's number, copied onto the ride so the driver can call
+  /// him without a second read.
+  final String passengerPhone;
 
   final String? driverId;
   final String? driverName;
@@ -154,6 +161,14 @@ class RideModel {
   final String? cancelledBy;
   final String? cancellationReason;
 
+  /// The rating the driver gave the passenger after the trip, 1 to 5.
+  final int? driverRating;
+
+  /// The tags the driver picked with the rating: Polite rider, On time.
+  final List<String> driverRatingTags;
+
+  bool get isRated => driverRating != null;
+
   bool get hasDriver => driverId != null && driverId!.isNotEmpty;
 
   double get distanceKm => distanceMeters / 1000;
@@ -169,6 +184,7 @@ class RideModel {
       id: id,
       passengerId: map['passengerId'] as String? ?? '',
       passengerName: map['passengerName'] as String? ?? 'Passenger',
+      passengerPhone: map['passengerPhone'] as String? ?? '',
       driverId: map['driverId'] as String?,
       driverName: map['driverName'] as String?,
       driverPhone: map['driverPhone'] as String?,
@@ -191,6 +207,10 @@ class RideModel {
       cancelledAt: _toDate(map['cancelledAt']),
       cancelledBy: map['cancelledBy'] as String?,
       cancellationReason: map['cancellationReason'] as String?,
+      driverRating: (map['driverRating'] as num?)?.toInt(),
+      driverRatingTags:
+          (map['driverRatingTags'] as List?)?.whereType<String>().toList() ??
+          const [],
     );
   }
 
@@ -200,6 +220,7 @@ class RideModel {
     return {
       'passengerId': passengerId,
       'passengerName': passengerName,
+      'passengerPhone': passengerPhone,
       'driverId': null,
       'driverName': null,
       'driverPhone': null,

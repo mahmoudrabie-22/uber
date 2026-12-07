@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:uber/core/constants/colors.dart';
 import 'package:uber/core/constants/strings.dart';
+import 'package:uber/core/theme/app_colors.dart';
+import 'package:uber/core/theme/app_spacing.dart';
+import 'package:uber/core/theme/app_typography.dart';
+import 'package:uber/core/widgets/ui/app_card.dart';
+import 'package:uber/core/widgets/ui/app_top_bar.dart';
 
 import 'package:uber/features/passenger/home/business_logic/location/location_cubit.dart';
 import 'package:uber/features/passenger/home/business_logic/location/location_state.dart';
@@ -142,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.errorMessage!),
-                backgroundColor: Colors.red,
+                backgroundColor: AppColors.danger,
               ),
             );
           }
@@ -161,6 +165,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           return SafeArea(
             bottom: false,
             child: _buildHomeContent([
+              const SizedBox(height: AppSpacing.sm),
+
               if (showCustomAppBar)
                 CustomAppBar(
                   onTap: () {
@@ -168,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   },
                 ),
 
-              const SizedBox(height: 12),
+              if (showCustomAppBar) const SizedBox(height: AppSpacing.md),
 
               if (showSuccessAppBar)
                 AppBarSuccessed(
@@ -176,9 +182,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   onTap: () => showBottomSheet(context),
                 ),
 
-              const SizedBox(height: 12),
+              if (!hasLocation) ...[
+                const SizedBox(height: AppSpacing.md),
+                const SkeletonWidget(),
+              ],
 
-              if (!hasLocation) const SkeletonWidget(),
+              const SizedBox(height: AppSpacing.md),
 
               _ActiveRideBanner(onTap: _openActiveRide),
             ]),
@@ -198,100 +207,126 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (sheetContext) {
         return Container(
           decoration: const BoxDecoration(
-            color: Color(0xff161616),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            color: AppColors.background,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadius.lg),
+            ),
+            border: Border(top: BorderSide(color: AppColors.border)),
           ),
           height: MediaQuery.of(sheetContext).size.height * 0.9,
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-
-              const Text(
-                'Set Your Location',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: myGrayFont,
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              const CustomSearchWidget(
-                hintText: 'Search for a location',
-                isLater: false,
-                enableLocationSearch: true,
-              ),
-
-              const SizedBox(height: 16),
-
-              const LocationItem(isCurrent: true),
-              SizedBox(height: 16),
-
-              BlocBuilder<LocationCubit, LocationState>(
-                builder: (context, state) {
-                  if (state.lastMapAddress == null ||
-                      state.lastMapAddress!.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-
-                  return const Padding(
-                    padding: EdgeInsets.only(top: 12),
-                    child: LocationItem(isCurrent: false),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 16),
-
-              GestureDetector(
-                onTap: () async {
-                  final result = await Navigator.pushNamed(
-                    sheetContext,
-                    mapScreenRoute,
-                  );
-
-                  if (!mounted || result == null) return;
-
-                  final location = RidePlace.tryParse(result);
-
-                  if (location == null) return;
-
-                  final isSaved = await locationCubit.saveOtherLocation(
-                    latitude: location.latitude,
-                    longitude: location.longitude,
-                    address: location.address,
-                  );
-
-                  if (!mounted) return;
-
-                  if (isSaved && sheetContext.mounted) {
-                    Navigator.pop(sheetContext);
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: myDarkGray,
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
-                  child: const Row(
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.screen,
+                    0,
+                    AppSpacing.screen,
+                    AppSpacing.md,
+                  ),
+                  child: Row(
                     children: [
-                      Icon(Icons.pin_drop, color: myGrayFont, size: 24),
-                      SizedBox(width: 8),
-                      Text(
-                        'Set location on map',
-                        style: TextStyle(color: myGrayFont, fontSize: 16),
+                      Expanded(
+                        child: Text(
+                          'Set your pickup',
+                          style: AppTypography.headline,
+                        ),
+                      ),
+                      AppRoundButton(
+                        icon: Icons.close,
+                        onPressed: () => Navigator.pop(sheetContext),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                const CustomSearchWidget(
+                  hintText: 'Search for a location',
+                  isLater: false,
+                  enableLocationSearch: true,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.screen,
+                  ),
+                  child: Column(
+                    children: [
+                      const LocationItem(isCurrent: true),
+                      const SizedBox(height: AppSpacing.sm),
+                      BlocBuilder<LocationCubit, LocationState>(
+                        builder: (context, state) {
+                          if (state.lastMapAddress == null ||
+                              state.lastMapAddress!.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+
+                          return const LocationItem(isCurrent: false);
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      AppCard(
+                        showShadow: false,
+                        onTap: () async {
+                          final result = await Navigator.pushNamed(
+                            sheetContext,
+                            mapScreenRoute,
+                          );
+
+                          if (!mounted || result == null) return;
+
+                          final location = RidePlace.tryParse(result);
+
+                          if (location == null) return;
+
+                          final isSaved = await locationCubit
+                              .saveOtherLocation(
+                                latitude: location.latitude,
+                                longitude: location.longitude,
+                                address: location.address,
+                              );
+
+                          if (!mounted) return;
+
+                          if (isSaved && sheetContext.mounted) {
+                            Navigator.pop(sheetContext);
+                          }
+                        },
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.pin_drop_outlined,
+                              color: AppColors.accent,
+                              size: 22,
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Text(
+                              'Set location on map',
+                              style: AppTypography.bodyStrong,
+                            ),
+                            const Spacer(),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              color: AppColors.textMuted,
+                              size: 14,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -304,19 +339,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       children: [
         ...children,
 
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.lg),
 
-        Image.asset('assets/images/uber_logo.png', width: 10, height: 25),
+        Center(
+          child: Image.asset(
+            'assets/images/uber_logo.png',
+            width: 10,
+            height: 25,
+          ),
+        ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.lg),
 
         WhereToField(onTap: _openDestination),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.xxl),
 
         const HeaderItemsForYou(),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.md),
 
         const ItemsForYou(),
       ],
@@ -341,45 +382,47 @@ class _ActiveRideBanner extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
-        return GestureDetector(
-          onTap: onTap,
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: myDarkGray,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.blueAccent, width: 1),
-            ),
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+          child: AppCard(
+            onTap: onTap,
+            borderColor: AppColors.accent,
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(
               children: [
-                const Icon(Icons.directions_car, color: Colors.white),
-
-                const SizedBox(width: 12),
-
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: AppColors.accentSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.directions_car,
+                    color: AppColors.accent,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        ride.status.label,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      Text(ride.status.label, style: AppTypography.bodyStrong),
                       Text(
                         ride.destination.address,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: myGrayFont, fontSize: 12),
+                        style: AppTypography.caption,
                       ),
                     ],
                   ),
                 ),
-
-                Icon(Icons.arrow_forward_ios, color: myGrayFont, size: 16),
+                const Icon(
+                  Icons.arrow_forward_ios,
+                  color: AppColors.textMuted,
+                  size: 14,
+                ),
               ],
             ),
           ),
@@ -400,7 +443,12 @@ class LocationItem extends StatelessWidget {
         final address = isCurrent ? state.currentAddress : state.lastMapAddress;
         final isLoading = state.status == LocationStatus.loading;
 
-        return GestureDetector(
+        return AppCard(
+          showShadow: false,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.lg,
+          ),
           onTap: isLoading
               ? null
               : () async {
@@ -418,56 +466,46 @@ class LocationItem extends StatelessWidget {
                     Navigator.pop(context);
                   }
                 },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            decoration: BoxDecoration(
-              color: myDarkGray,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    color: Colors.blueAccent,
+          child: Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isCurrent
+                      ? AppColors.accent
+                      : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isCurrent ? 'Current location' : 'Other location',
+                      style: AppTypography.bodyStrong,
+                    ),
+                    Text(
+                      address ?? 'No location yet',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption,
+                    ),
+                  ],
+                ),
+              ),
+              if (isLoading)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-
-                const SizedBox(width: 16),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isCurrent ? 'Current Location' : 'Other Location',
-                        style: TextStyle(
-                          color: myGrayFont,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      Text(
-                        address ?? 'No Location Exist',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: myGrayFont, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-
-                if (isLoading)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-              ],
-            ),
+            ],
           ),
         );
       },

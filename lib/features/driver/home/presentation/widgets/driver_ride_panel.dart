@@ -4,8 +4,10 @@ import 'package:uber/core/constants/colors.dart';
 import 'package:uber/features/ride/business_logic/cubits/driver_ride/driver_ride_state.dart';
 import 'package:uber/features/ride/data/models/ride_model.dart';
 
-/// Bottom panel on the driver screen: online switch, incoming requests,
-/// and the ride he is currently driving.
+/// Compact driver panel: online switch, incoming requests, and the ride
+/// he is currently driving. The driver home now composes the same steps
+/// from DriverTopBar, IncomingRequestCard and TripProgressCard; this panel
+/// is kept for the widget test and for any screen that wants it whole.
 class DriverRidePanel extends StatelessWidget {
   const DriverRidePanel({
     super.key,

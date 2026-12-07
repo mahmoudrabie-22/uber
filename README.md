@@ -5,6 +5,11 @@ one ride flow on Firebase.
 
 ## What works now
 
+Both roles now run on one dark design system: near-black background
+(`#161616`), dark cards (`#1E1E20`), white text, a blue accent for the main
+action and green for live/positive states. The theme lives in
+`lib/core/theme/`, the reusable widgets in `lib/core/widgets/ui/`.
+
 **Passenger**
 
 - Location: GPS, place search (Geoapify), map picker, saved in Firestore.
@@ -15,13 +20,49 @@ one ride flow on Firebase.
   completed or cancelled. Driver card with name, car and phone once accepted.
 - Cancel while the ride has not started.
 - An open ride survives closing the app: it comes back on Home.
+- Bottom tabs: Home, Activity (ride history from Firestore), Account.
 
 **Driver**
 
-- Online / offline switch, written to `drivers/{uid}`.
-- Position published from the GPS stream (throttled).
-- Incoming requests arrive live; accept or decline.
-- Status buttons: heading to pickup, arrived, complete the trip, cancel.
+- Get started checklist before the first trip, then the 5-tab app:
+  Home, Activity, Earnings, Inbox, Menu.
+- Home: offline / online card, the blue GO control, the amount pill in the
+  top bar, incoming request card with a 20 second countdown, then the trip
+  card for "to pickup", "waiting at pickup" and "on trip" with a navigation
+  banner (distance, ETA, Google Maps handoff).
+- Trip completed: fare breakdown, passenger rating with tags, Done.
+- Activity: every ride the driver has done, with fares and status.
+- Earnings: week selector, 7-bar chart, trips / online time / per hour,
+  available balance with Cash out, and the earnings breakdown.
+- Wallet: balance and transaction list.
+- Set destination and busy areas (map overlays on Home).
+- Inbox, Opportunities, Account, Vehicle, Documents, Settings, Help.
+- Safety toolkit: emergency call (dials 122) plus the other tools.
+
+## Screens and where their data comes from
+
+| Screen | Data |
+| --- | --- |
+| Sign in / OTP / email | Firebase Auth (real) |
+| Role selection | `users/{uid}.role` (real) |
+| Get started checklist | driver profile fields (real) |
+| Driver home, offline/online | `drivers/{uid}` presence (real) |
+| Incoming request | open `rides` documents (real) |
+| To pickup / waiting / on trip | the ride document, live (real) |
+| Trip completed + rating | ride document, rating written to the ride (real) |
+| Activity (both roles) | `rides` filtered by driverId / passengerId (real) |
+| Earnings | completed rides: fares and trip durations (real) |
+| Set destination, busy areas | driver-local state, no Firestore write (real behaviour, sample zones) |
+| Wallet balance and transactions | placeholder |
+| Cash out / payout method | placeholder |
+| Inbox messages | placeholder |
+| Opportunities and bonuses | placeholder |
+| Documents, insurance, licence status | placeholder |
+| Ratings count on the profile | placeholder |
+| Safety toolkit (except the emergency call) | placeholder |
+
+Placeholder screens say so on screen with a "Sample data" note, so nothing
+looks like live data when it is not.
 
 ## Setup
 
@@ -80,8 +121,9 @@ drivers/{uid}
   updatedAt
 
 rides/{rideId}
-  passengerId, passengerName
+  passengerId, passengerName, passengerPhone
   driverId, driverName, driverPhone, driverVehicle
+  driverRating, driverRatingTags   (passenger rated by the driver)
   pickup, destination: {latitude, longitude, address}
   distanceMeters, durationSeconds, fare, currency
   status: requested | accepted | arriving | started | completed | cancelled
@@ -130,3 +172,19 @@ lib/features/ride/
 `RiderRideCubit` is provided once per passenger session (in `RoleGate`), so
 Home and the ride screen share the same live ride. `DriverRideCubit` does the
 same for the driver screen.
+
+```
+lib/core/
+  theme        app_colors, app_spacing, app_typography, app_theme
+  widgets/ui   app_button, app_card, app_chip, app_list_tile, app_top_bar,
+               app_sheet, app_states, app_stat, app_avatar, app_bottom_nav
+  utils        formatters, launcher
+lib/features/driver/
+  home        status card, incoming request, trip progress, navigation banner
+  activity    ride history
+  earnings    weekly chart and summary
+  wallet      balance and transactions
+  inbox, opportunities, profile, safety, shell
+lib/features/passenger/
+  home, activity, account
+```

@@ -84,6 +84,26 @@ class RideRepository {
     return _rideService.acceptRide(rideId: rideId, driver: driver);
   }
 
+  Stream<List<RideModel>> watchDriverRides() {
+    return _rideService.watchDriverRides();
+  }
+
+  Stream<List<RideModel>> watchPassengerRides() {
+    return _rideService.watchPassengerRides();
+  }
+
+  Future<void> ratePassenger({
+    required String rideId,
+    required int rating,
+    List<String> tags = const [],
+  }) {
+    return _rideService.ratePassenger(
+      rideId: rideId,
+      rating: rating,
+      tags: tags,
+    );
+  }
+
   Future<void> advanceRide({
     required String rideId,
     required RideStatus status,

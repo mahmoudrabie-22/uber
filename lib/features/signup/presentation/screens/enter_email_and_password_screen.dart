@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:uber/core/constants/colors.dart';
+import 'package:uber/core/theme/app_colors.dart';
 import 'package:uber/core/constants/strings.dart';
 import 'package:uber/core/constants/styles.dart';
 import 'package:uber/features/signup/business_logic/email_auth_cubit/email_auth_cubit.dart';
@@ -35,7 +35,7 @@ class _EnterEmailAndPasswordScreenState
       builder: (context, state) {
         return SafeArea(
           child: Scaffold(
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.background,
             body: Form(
               key: _formKey,
               child: Padding(
@@ -49,7 +49,7 @@ class _EnterEmailAndPasswordScreenState
                     Text(
                       'What\'s your email address?',
                       style: Styles.white28Weight600.copyWith(
-                        color: Colors.black,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     SizedBox(height: 16),
@@ -125,7 +125,7 @@ class ForwardButton extends StatelessWidget {
         height: 56,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(9999),
-          color: Colors.black,
+          color: AppColors.accent,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -159,8 +159,11 @@ class BackButton extends StatelessWidget {
       child: Container(
         width: 56,
         height: 56,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: myGray),
-        child: Icon(Icons.arrow_back, color: Colors.black),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.surfaceAlt,
+        ),
+        child: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
       ),
     );
   }

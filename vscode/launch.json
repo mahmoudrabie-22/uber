@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "uber",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--dart-define=GEOAPIFY_API_KEY=f4a6172428db44679337e465c1c0a960"
+      ]
+    }
+  ]
+}

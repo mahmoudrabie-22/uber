@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_otp_kit/flutter_otp_kit.dart';
 import 'package:uber/core/constants/strings.dart';
+import 'package:uber/core/theme/app_colors.dart';
 import 'package:uber/features/signup/business_logic/auth_phone/auth_phone_cubit.dart';
 import 'package:uber/features/signup/data/models/otp_arguments.dart';
 
@@ -18,7 +19,7 @@ class _OTPScreenState extends State<OTPScreen> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.background,
         body: BlocConsumer<AuthPhoneCubit, AuthPhoneState>(
           listener: (context, state) {
             if (state is AuthPhoneCompleted) {
@@ -34,16 +35,16 @@ class _OTPScreenState extends State<OTPScreen> {
           },
           builder: (context, state) {
             return OtpKit(
-              secondaryColor: Colors.grey,
+              secondaryColor: AppColors.textMuted,
               fieldConfig: OtpFieldConfig.preset(OtpFieldPreset.modern),
               animationConfig: OtpAnimationConfig(
                 enableAnimation: true,
                 fieldFillAnimationType: FieldFillAnimationType.rotate,
                 errorFieldAnimationType: ErrorFieldAnimationType.bounce,
               ),
-              primaryColor: Colors.black,
-              successColor: Colors.black,
-              errorColor: Colors.red,
+              primaryColor: AppColors.accent,
+              successColor: AppColors.success,
+              errorColor: AppColors.danger,
               fieldSpacing: 4,
               title: 'Welcome',
               subtitle:

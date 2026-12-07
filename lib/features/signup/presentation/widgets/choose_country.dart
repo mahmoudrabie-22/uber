@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:uber/core/constants/colors.dart';
+import 'package:uber/core/theme/app_colors.dart';
 import 'package:uber/features/signup/business_logic/get_countries_cubit/get_all_countries_cubit.dart';
 import 'package:uber/features/signup/data/models/country_model.dart';
 
@@ -26,7 +26,7 @@ class _ChooseCountryState extends State<ChooseCountry> {
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4 ),
       decoration: BoxDecoration(
-        color: myGray,
+        color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.circular(8),
       ),
       child: BlocBuilder<GetAllCountriesCubit, GetAllCountriesState>(
@@ -41,7 +41,7 @@ class _ChooseCountryState extends State<ChooseCountry> {
             selectedCountry ??= countries.first;
 
             return DropdownButton<CountryModel>(
-              dropdownColor: Colors.white,
+              dropdownColor: AppColors.surface,
               itemHeight: null,
               menuWidth: double.infinity,
               value: selectedCountry,

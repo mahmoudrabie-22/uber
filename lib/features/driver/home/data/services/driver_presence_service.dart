@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'package:uber/features/driver/profile/data/models/vehicle_info.dart';
 import 'package:uber/features/ride/data/models/ride_model.dart';
 
 /// Writes the driver's presence to `drivers/{uid}`: online state and
@@ -46,6 +47,7 @@ class DriverPresenceService {
 
     var name = user.displayName?.trim() ?? '';
     var phone = user.phoneNumber?.trim() ?? '';
+    var vehicle = VehicleInfo.empty;
 
     try {
       final document = await _firestore.collection('users').doc(user.uid).get();
@@ -53,6 +55,8 @@ class DriverPresenceService {
 
       final storedName =
           data?['name'] as String? ?? data?['displayName'] as String?;
+
+      vehicle = VehicleInfo.fromValue(data?['vehicle']);
       final storedPhone = data?['phone'] as String? ?? data?['phoneNumber'] as String?;
 
       if (storedName != null && storedName.trim().isNotEmpty) {
@@ -73,7 +77,7 @@ class DriverPresenceService {
       id: user.uid,
       name: name,
       phone: phone,
-      vehicle: 'Car',
+      vehicle: vehicle.display,
     );
   }
 

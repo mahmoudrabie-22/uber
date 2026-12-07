@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:uber/core/constants/colors.dart';
+import 'package:uber/core/theme/app_colors.dart';
+import 'package:uber/core/theme/app_spacing.dart';
+import 'package:uber/core/widgets/ui/app_top_bar.dart';
 import 'package:uber/features/ride/business_logic/cubits/rider_ride/rider_ride_cubit.dart';
 import 'package:uber/features/ride/business_logic/cubits/rider_ride/rider_ride_state.dart';
 import 'package:uber/features/ride/data/models/ride_place.dart';
@@ -96,7 +98,7 @@ class _RiderRideScreenState extends State<RiderRideScreen> {
         final destination = state.destination ?? widget.destination;
 
         return Scaffold(
-          backgroundColor: myVeryDarkGray,
+          backgroundColor: AppColors.background,
           body: Stack(
             children: [
               Positioned.fill(
@@ -109,13 +111,15 @@ class _RiderRideScreenState extends State<RiderRideScreen> {
 
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: CircleAvatar(
-                    backgroundColor: myVeryDarkGray,
-                    child: IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: _close,
-                    ),
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Row(
+                    children: [
+                      AppRoundButton(
+                        icon: Icons.arrow_back,
+                        tooltip: 'Back',
+                        onPressed: _close,
+                      ),
+                    ],
                   ),
                 ),
               ),

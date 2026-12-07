@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:uber/core/constants/colors.dart';
+
+import 'package:uber/core/theme/app_colors.dart';
+import 'package:uber/core/theme/app_spacing.dart';
+import 'package:uber/core/theme/app_typography.dart';
+import 'package:uber/core/widgets/ui/app_card.dart';
 import 'package:uber/features/role/business_logic/cubits/role_cubit/role_cubit.dart';
 import 'package:uber/features/role/business_logic/cubits/role_cubit/role_state.dart';
 
+/// A brand new account picks how it will use the app. The choice is saved
+/// on the user document and decides which app opens from then on.
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
 
@@ -15,7 +21,7 @@ class RoleSelectionScreen extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.errorMessage!),
-              backgroundColor: Colors.red,
+              backgroundColor: AppColors.danger,
             ),
           );
         }
@@ -24,25 +30,26 @@ class RoleSelectionScreen extends StatelessWidget {
         final isLoading = state.status == RoleStatus.loading;
 
         return Scaffold(
-          backgroundColor: const Color(0xff161616),
+          backgroundColor: AppColors.background,
           body: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpacing.screen),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 40),
+                  const SizedBox(height: AppSpacing.xxxl),
 
-                  const Text(
-                    'How do you want to use the app?',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                  Text('How do you want to use the app?',
+                      style: AppTypography.headline),
+
+                  const SizedBox(height: AppSpacing.sm),
+
+                  Text(
+                    'You can change this later from your account.',
+                    style: AppTypography.caption,
                   ),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: AppSpacing.xxxl),
 
                   _RoleCard(
                     title: 'Passenger',
@@ -54,11 +61,11 @@ class RoleSelectionScreen extends StatelessWidget {
                     },
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.md),
 
                   _RoleCard(
                     title: 'Driver',
-                    subtitle: 'Give rides',
+                    subtitle: 'Give rides and earn',
                     icon: Icons.local_taxi_outlined,
                     isLoading: isLoading,
                     onTap: () {
@@ -67,8 +74,12 @@ class RoleSelectionScreen extends StatelessWidget {
                   ),
 
                   if (isLoading) ...[
-                    const SizedBox(height: 24),
-                    const Center(child: CircularProgressIndicator()),
+                    const SizedBox(height: AppSpacing.xxl),
+                    const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -97,44 +108,39 @@ class _RoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return AppCard(
       onTap: isLoading ? null : onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
-          color: myDarkGray,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: myGrayFont, size: 32),
-
-            const SizedBox(width: 16),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: myGrayFont,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  Text(
-                    subtitle,
-                    style: const TextStyle(color: myGrayFont, fontSize: 12),
-                  ),
-                ],
-              ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: AppColors.accentSoft,
+              shape: BoxShape.circle,
             ),
+            child: Icon(icon, color: AppColors.accent, size: 22),
+          ),
 
-            const Icon(Icons.arrow_forward_ios, color: myGrayFont, size: 16),
-          ],
-        ),
+          const SizedBox(width: AppSpacing.lg),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTypography.title),
+                Text(subtitle, style: AppTypography.caption),
+              ],
+            ),
+          ),
+
+          const Icon(
+            Icons.arrow_forward_ios,
+            color: AppColors.textMuted,
+            size: 14,
+          ),
+        ],
       ),
     );
   }

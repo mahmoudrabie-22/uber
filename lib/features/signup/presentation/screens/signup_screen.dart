@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
-import 'package:uber/core/constants/colors.dart';
+import 'package:uber/core/theme/app_colors.dart';
 import 'package:uber/core/constants/strings.dart';
 import 'package:uber/core/constants/styles.dart';
 import 'package:uber/features/signup/business_logic/auth_phone/auth_phone_cubit.dart';
@@ -66,7 +66,7 @@ class _SignupScreenState extends State<SignupScreen> {
         builder: (context, state) {
           return Scaffold(
             resizeToAvoidBottomInset: true,
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.background,
             body: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Column(
@@ -92,7 +92,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           Text(
                             'Welcome to Uber',
                             style: Styles.white28Weight600.copyWith(
-                              color: Colors.black,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           SizedBox(height: 14),
@@ -135,7 +135,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                         '+${countryModel?.callingCode ?? '00'}',
                                         style: TextStyle(
                                           fontSize: 14,
-                                          color: Colors.black,
+                                          color: AppColors.textSecondary,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -166,7 +166,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               BlocProvider.of<AuthPhoneCubit>(context)
                                   .sendOTP(formattedPhone);
                             },
-                            bgColor: Colors.black,
+                            bgColor: AppColors.accent,
                             children: [
                               if (state is AuthPhoneLoading)
                                 const CircularProgressIndicator(
@@ -186,7 +186,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               BlocProvider.of<GoogleAuthCubit>(context)
                                   .signInWithGoogle();
                             },
-                            bgColor: greyButton,
+                            bgColor: AppColors.surfaceAlt,
                             children: [
                               SizedBox(
                                 height: 20,
@@ -199,7 +199,10 @@ class _SignupScreenState extends State<SignupScreen> {
                               SizedBox(width: 10),
                               Text(
                                 'Continue with Google',
-                                style: TextStyle(fontSize: 16),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                             ],
                           ),
@@ -211,13 +214,20 @@ class _SignupScreenState extends State<SignupScreen> {
                                 enterEmailAndPasswordScreenRoute,
                               );
                             },
-                            bgColor: greyButton,
+                            bgColor: AppColors.surfaceAlt,
                             children: [
-                              Icon(Icons.mail, size: 20),
+                              Icon(
+                                Icons.mail,
+                                size: 20,
+                                color: AppColors.textPrimary,
+                              ),
                               SizedBox(width: 10),
                               Text(
                                 'Continue with Email',
-                                style: TextStyle(fontSize: 16),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                             ],
                           ),
@@ -228,11 +238,18 @@ class _SignupScreenState extends State<SignupScreen> {
                             onTap: () {},
                             bgColor: Colors.white,
                             children: [
-                              Icon(Icons.search, size: 20),
+                              Icon(
+                                Icons.search,
+                                size: 20,
+                                color: AppColors.textPrimary,
+                              ),
                               SizedBox(width: 10),
                               Text(
                                 'Find my account',
-                                style: TextStyle(fontSize: 16),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                             ],
                           ),
@@ -241,7 +258,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             'You consent to receive a verification code by text or Whatsapp. Message and data rates may apply.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xff6B7280),
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ],

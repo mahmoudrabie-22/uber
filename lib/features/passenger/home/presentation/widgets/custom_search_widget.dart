@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:uber/core/constants/colors.dart';
+import 'package:uber/core/theme/app_colors.dart';
+import 'package:uber/core/theme/app_spacing.dart';
 import 'package:uber/features/passenger/home/business_logic/location/location_cubit.dart';
 import 'package:uber/features/passenger/home/business_logic/location/location_state.dart';
 
@@ -98,16 +99,16 @@ class _CustomSearchWidgetState extends State<CustomSearchWidget> {
       children: [
         Container(
           height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
           decoration: BoxDecoration(
-            color: myDarkGray,
-            borderRadius: BorderRadius.circular(999),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
           child: Row(
             children: [
-              Icon(Icons.search, color: myGrayFont),
-              const SizedBox(width: 16),
+              Icon(Icons.search, color: AppColors.textSecondary),
+              const SizedBox(width: AppSpacing.md),
 
               Expanded(
                 child: TextFormField(
@@ -116,7 +117,7 @@ class _CustomSearchWidgetState extends State<CustomSearchWidget> {
                   onChanged: _onSearchChanged,
                   decoration: InputDecoration(
                     hintText: widget.hintText,
-                    hintStyle: TextStyle(color: myGrayFont, fontSize: 16),
+                    hintStyle: TextStyle(color: AppColors.textSecondary, fontSize: 16),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -143,7 +144,7 @@ class _CustomSearchWidgetState extends State<CustomSearchWidget> {
                         context.read<LocationCubit>().searchPlaces('');
                       }
                     },
-                    icon: Icon(Icons.close, color: myGrayFont),
+                    icon: Icon(Icons.close, color: AppColors.textSecondary),
                   );
                 },
               ),
@@ -156,17 +157,17 @@ class _CustomSearchWidgetState extends State<CustomSearchWidget> {
                   ),
                   height: 36,
                   decoration: BoxDecoration(
-                    color: myVeryDarkGray,
-                    borderRadius: BorderRadius.circular(999),
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.calendar_month, color: myGrayFont),
+                      Icon(Icons.calendar_month, color: AppColors.textSecondary),
                       const SizedBox(width: 6),
                       Text(
                         'Later',
-                        style: TextStyle(color: myGrayFont, fontSize: 16),
+                        style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
                       ),
                     ],
                   ),
@@ -180,17 +181,17 @@ class _CustomSearchWidgetState extends State<CustomSearchWidget> {
             builder: (context, state) {
               if (state.isSearching) {
                 return const Padding(
-                  padding: EdgeInsets.all(16),
+                  padding: EdgeInsets.all(AppSpacing.lg),
                   child: CircularProgressIndicator(),
                 );
               }
 
               if (state.searchError != null) {
                 return Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Text(
                     state.searchError!,
-                    style: const TextStyle(color: Colors.red),
+                    style: const TextStyle(color: AppColors.danger),
                   ),
                 );
               }
@@ -203,16 +204,16 @@ class _CustomSearchWidgetState extends State<CustomSearchWidget> {
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(context).size.height * 0.3,
                 ),
-                margin: const EdgeInsets.symmetric(horizontal: 16),
+                margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 decoration: BoxDecoration(
-                  color: myDarkGray,
-                  borderRadius: BorderRadius.circular(16),
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: state.searchResults.length,
                   separatorBuilder: (_, _) => Divider(
-                    color: myGrayFont.withValues(alpha: 0.2),
+                    color: AppColors.textSecondary.withValues(alpha: 0.2),
                     height: 1,
                   ),
                   itemBuilder: (context, index) {
@@ -221,7 +222,7 @@ class _CustomSearchWidgetState extends State<CustomSearchWidget> {
                     return ListTile(
                       leading: Icon(
                         Icons.location_on_outlined,
-                        color: myGrayFont,
+                        color: AppColors.textSecondary,
                       ),
                       title: Text(
                         place['address'] as String,

@@ -1,40 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:uber/core/constants/colors.dart';
 
+import 'package:uber/core/theme/app_colors.dart';
+import 'package:uber/core/theme/app_spacing.dart';
+
+/// Placeholder bars while the pickup address is being worked out.
 class SkeletonWidget extends StatelessWidget {
   const SkeletonWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: [
-        Shimmer.fromColors(
-          baseColor: myBlack,
-          highlightColor: Colors.grey.shade800,
-          child: Container(
-            width: 150,
-            height: 30,
-            decoration: BoxDecoration(
-              color: myBlack,
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+      child: Row(
+        children: [
+          Expanded(child: _bar()),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: _bar()),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar() {
+    return Shimmer.fromColors(
+      baseColor: AppColors.surface,
+      highlightColor: AppColors.surfaceHigh,
+      child: Container(
+        height: 30,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.xs),
         ),
-        Shimmer.fromColors(
-          baseColor: myBlack,
-          highlightColor: Colors.grey.shade800,
-          child: Container(
-            width: 150,
-            height: 30,
-            decoration: BoxDecoration(
-              color: myBlack,
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -43,9 +43,11 @@ class RideService {
   Future<String> createRide(RideModel ride) async {
     final user = _user;
     final data = ride.toCreateMap();
+    final contact = await _passengerContact(user);
 
     data['passengerId'] = user.uid;
-    data['passengerName'] = await _passengerName(user);
+    data['passengerName'] = contact.name;
+    data['passengerPhone'] = contact.phone;
 
     final document = await _rides.add(data);
 
@@ -202,30 +204,87 @@ class RideService {
     );
   }
 
-  /// Name shown to the driver. Falls back to the auth display name.
-  Future<String> _passengerName(User user) async {
+  /// Every ride this driver has taken, newest first. Used by the activity,
+  /// earnings and wallet screens.
+  Stream<List<RideModel>> watchDriverRides() {
+    return _rides
+        .where('driverId', isEqualTo: _user.uid)
+        .snapshots()
+        .map(_sortedRides);
+  }
+
+  /// Every ride this passenger has requested, newest first.
+  Stream<List<RideModel>> watchPassengerRides() {
+    return _rides
+        .where('passengerId', isEqualTo: _user.uid)
+        .snapshots()
+        .map(_sortedRides);
+  }
+
+  /// The rating the driver gives the passenger once the trip is done.
+  /// Written on the ride document, so the passenger side can read it too.
+  Future<void> ratePassenger({
+    required String rideId,
+    required int rating,
+    List<String> tags = const [],
+  }) async {
+    await _rides.doc(rideId).update({
+      'driverRating': rating,
+      'driverRatingTags': tags,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Name and phone shown to the driver, from `users/{uid}` with the
+  /// auth account as the fallback.
+  Future<PassengerContact> _passengerContact(User user) async {
+    var name = '';
+    var phone = user.phoneNumber?.trim() ?? '';
+
     try {
       final document = await _firestore.collection('users').doc(user.uid).get();
       final data = document.data();
 
-      final name = data?['name'] as String? ?? data?['displayName'] as String?;
+      name = (data?['name'] as String?)?.trim().isNotEmpty == true
+          ? (data!['name'] as String).trim()
+          : (data?['displayName'] as String?)?.trim() ?? '';
 
-      if (name != null && name.trim().isNotEmpty) return name.trim();
+      final storedPhone =
+          (data?['phone'] as String?)?.trim() ??
+          (data?['phoneNumber'] as String?)?.trim() ??
+          '';
+
+      if (storedPhone.isNotEmpty) phone = storedPhone;
     } catch (e) {
-      debugPrint('PASSENGER NAME READ FAILED: $e');
+      debugPrint('PASSENGER CONTACT READ FAILED: $e');
     }
 
-    final displayName = user.displayName;
+    if (name.isEmpty) {
+      final displayName = user.displayName?.trim() ?? '';
 
-    if (displayName != null && displayName.trim().isNotEmpty) {
-      return displayName.trim();
+      if (displayName.isNotEmpty) {
+        name = displayName;
+      } else if (phone.isNotEmpty) {
+        name = phone;
+      } else {
+        name = 'Passenger';
+      }
     }
 
-    if (user.phoneNumber != null && user.phoneNumber!.isNotEmpty) {
-      return user.phoneNumber!;
-    }
+    return PassengerContact(name: name, phone: phone);
+  }
 
-    return 'Passenger';
+  List<RideModel> _sortedRides(QuerySnapshot<Map<String, dynamic>> snapshot) {
+    final rides = snapshot.docs.map(RideModel.fromDoc).toList();
+
+    rides.sort((a, b) {
+      final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+
+      return bTime.compareTo(aTime);
+    });
+
+    return rides;
   }
 
   RideModel? _latest(QuerySnapshot<Map<String, dynamic>> snapshot) {
@@ -244,4 +303,12 @@ class RideService {
 
     return rides.first;
   }
+}
+
+/// The name and phone written onto a ride when the passenger requests it.
+class PassengerContact {
+  const PassengerContact({required this.name, required this.phone});
+
+  final String name;
+  final String phone;
 }

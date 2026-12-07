@@ -9,6 +9,7 @@ import 'package:uber/features/driver/home/business_logic/repos/driver_presence_r
 import 'package:uber/features/ride/business_logic/cubits/driver_ride/driver_ride_state.dart';
 import 'package:uber/features/ride/business_logic/repositories/ride_repository.dart';
 import 'package:uber/features/ride/data/models/ride_model.dart';
+import 'package:uber/features/ride/data/models/ride_place.dart';
 
 /// Owns the driver side: online state, position publishing, incoming
 /// requests, accepting and moving a ride through its statuses.
@@ -32,6 +33,9 @@ class DriverRideCubit extends Cubit<DriverRideState> {
 
   DateTime? _lastLocationWrite;
   LatLng? _lastPublishedLocation;
+
+  /// Every open request, before the destination filter is applied.
+  List<RideModel> _rawIncoming = const [];
 
   /// Reads the driver profile and presence, then restores whatever was
   /// running before the app was closed.
@@ -172,13 +176,11 @@ class DriverRideCubit extends Cubit<DriverRideState> {
       (rides) {
         if (isClosed) return;
 
-        emit(
-          state.copyWith(
-            incomingRides: rides
-                .where((ride) => !_declinedRideIds.contains(ride.id))
-                .toList(),
-          ),
-        );
+        _rawIncoming = rides
+            .where((ride) => !_declinedRideIds.contains(ride.id))
+            .toList();
+
+        emit(state.copyWith(incomingRides: _filterIncoming(_rawIncoming)));
       },
       onError: (Object error) {
         debugPrint('INCOMING RIDES STREAM ERROR: $error');
@@ -216,7 +218,13 @@ class DriverRideCubit extends Cubit<DriverRideState> {
           _activeRideSubscription?.cancel();
           _activeRideSubscription = null;
 
-          emit(state.copyWith(clearActiveRide: true));
+          emit(
+            state.copyWith(
+              clearActiveRide: true,
+              clearRoute: true,
+              completedRide: ride.status == RideStatus.completed ? ride : null,
+            ),
+          );
 
           if (state.isOnline) _listenForRequests();
 
@@ -277,6 +285,10 @@ class DriverRideCubit extends Cubit<DriverRideState> {
 
   void declineRide(RideModel ride) {
     _declinedRideIds.add(ride.id);
+
+    _rawIncoming = _rawIncoming
+        .where((item) => item.id != ride.id)
+        .toList();
 
     emit(
       state.copyWith(
@@ -351,6 +363,106 @@ class DriverRideCubit extends Cubit<DriverRideState> {
           errorMessage: 'Could not cancel the ride.',
         ),
       );
+    }
+  }
+
+  /// Only trips that start near the destination the driver picked. With
+  /// no destination set, every open request comes through.
+  List<RideModel> _filterIncoming(List<RideModel> rides) {
+    final destination = state.destination;
+
+    if (destination == null) return rides;
+
+    const distance = Distance();
+
+    return rides.where((ride) {
+      final meters = distance.as(
+        LengthUnit.Meter,
+        destination.toLatLng(),
+        ride.pickup.toLatLng(),
+      );
+
+      return meters <= AppConfig.driverDestinationRadiusMeters;
+    }).toList();
+  }
+
+  /// Sets (or clears, with null) the destination filter.
+  void setDestination(RidePlace? place) {
+    if (isClosed) return;
+
+    emit(
+      state.copyWith(
+        destination: place,
+        clearDestination: place == null,
+        incomingRides: _filterIncoming(_rawIncoming),
+      ),
+    );
+  }
+
+  /// Draws the way to the next stop on the map. A failed lookup only
+  /// leaves the line off; the trip itself is not affected.
+  Future<void> loadRoute({required LatLng from, required RidePlace to}) async {
+    try {
+      final route = await _rideRepository.getRoute(
+        from: RidePlace(
+          latitude: from.latitude,
+          longitude: from.longitude,
+          address: '',
+        ),
+        to: to,
+      );
+
+      if (isClosed) return;
+
+      emit(state.copyWith(routePoints: route.points));
+    } catch (e) {
+      debugPrint('DRIVER ROUTE ERROR: $e');
+    }
+  }
+
+  void dismissCompletedRide() {
+    if (isClosed) return;
+
+    emit(state.copyWith(clearCompletedRide: true));
+  }
+
+  /// The rating the driver gives the passenger after the trip.
+  Future<bool> ratePassenger({
+    required int rating,
+    List<String> tags = const [],
+  }) async {
+    final ride = state.completedRide;
+
+    if (ride == null || state.isBusy) return false;
+
+    emit(state.copyWith(isBusy: true, clearError: true));
+
+    try {
+      await _rideRepository.ratePassenger(
+        rideId: ride.id,
+        rating: rating,
+        tags: tags,
+      );
+
+      if (isClosed) return true;
+
+      emit(state.copyWith(isBusy: false, clearCompletedRide: true));
+
+      return true;
+    } catch (e, stackTrace) {
+      debugPrint('RATE PASSENGER ERROR: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (isClosed) return false;
+
+      emit(
+        state.copyWith(
+          isBusy: false,
+          errorMessage: 'Could not send your rating. Please try again.',
+        ),
+      );
+
+      return false;
     }
   }
 

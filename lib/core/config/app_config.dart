@@ -29,4 +29,15 @@ class AppConfig {
 
   /// Minimum movement in meters before the driver writes his position again.
   static const double driverLocationMinDistance = 25;
+
+  /// How far from his chosen destination a pickup can be and still reach
+  /// the driver when he set a destination to drive towards.
+  static const double driverDestinationRadiusMeters = 5000;
+
+  /// Seconds a new trip request stays on the driver's screen before it is
+  /// passed on to the next driver.
+  static const int requestCountdownSeconds = 20;
+
+  /// Free minutes the driver waits at the pickup before the trip starts.
+  static const int freeWaitSeconds = 300;
 }

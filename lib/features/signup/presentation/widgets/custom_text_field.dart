@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:uber/core/constants/colors.dart';
+import 'package:uber/core/theme/app_colors.dart';
 import 'package:uber/features/signup/data/models/country_model.dart';
 
 class CustomTextForm extends StatefulWidget {
@@ -40,27 +40,32 @@ class _CustomTextFormState extends State<CustomTextForm> {
       onChanged: widget.onChanged,
       controller: _textEditingController,
       keyboardType: widget.keyboardType,
+      style: const TextStyle(color: AppColors.textPrimary),
+      cursorColor: AppColors.accent,
       decoration: InputDecoration(
         hintText: widget.hint,
         prefixIcon: widget.prefixIcon,
         prefixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
         constraints: BoxConstraints(minHeight: 52),
-        hintStyle: TextStyle(fontSize: 14),
+        hintStyle: const TextStyle(
+          fontSize: 14,
+          color: AppColors.textMuted,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.transparent),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
 
-          borderSide: BorderSide(color: Colors.black),
+          borderSide: BorderSide(color: AppColors.accent),
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
 
-          borderSide: BorderSide(color: Colors.transparent),
+          borderSide: BorderSide(color: AppColors.border),
         ),
-        fillColor: myGray,
+        fillColor: AppColors.surfaceAlt,
         filled: true,
       ),
     );

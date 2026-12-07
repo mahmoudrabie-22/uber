@@ -11,6 +11,9 @@ import 'package:uber/features/passenger/map/business_logic/repos/map_repository.
 import 'package:uber/features/passenger/map/data/services/map_service.dart';
 import 'package:uber/features/driver/home/business_logic/repos/driver_presence_repo.dart';
 import 'package:uber/features/driver/home/data/services/driver_presence_service.dart';
+import 'package:uber/features/driver/home/business_logic/cubits/busy_areas/busy_areas_cubit.dart';
+import 'package:uber/features/driver/profile/business_logic/cubits/driver_profile/driver_profile_cubit.dart';
+import 'package:uber/features/driver/profile/data/driver_profile_service.dart';
 import 'package:uber/features/ride/business_logic/cubits/driver_ride/driver_ride_cubit.dart';
 import 'package:uber/features/ride/business_logic/cubits/rider_ride/rider_ride_cubit.dart';
 import 'package:uber/features/ride/business_logic/repositories/ride_repository.dart';
@@ -143,6 +146,23 @@ void configureDependencies() {
 
   getIt.registerLazySingleton<DriverPresenceRepo>(
     () => DriverPresenceRepo(presenceService: getIt<DriverPresenceService>()),
+  );
+
+  // Driver profile: name, contact details and the car.
+  getIt.registerLazySingleton<DriverProfileService>(
+    () => DriverProfileService(
+      firestore: FirebaseFirestore.instance,
+      auth: FirebaseAuth.instance,
+    ),
+  );
+
+  getIt.registerFactory<DriverProfileCubit>(
+    () => DriverProfileCubit(profileService: getIt<DriverProfileService>()),
+  );
+
+  // Where the open requests are, grouped by area.
+  getIt.registerFactory<BusyAreasCubit>(
+    () => BusyAreasCubit(rideRepository: getIt<RideRepository>()),
   );
 
   getIt.registerFactory<DriverRideCubit>(

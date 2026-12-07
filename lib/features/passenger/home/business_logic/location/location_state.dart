@@ -8,9 +8,13 @@ class LocationState {
 
   // Actual GPS location
   final String? currentAddress;
+  final double? currentLatitude;
+  final double? currentLongitude;
 
   // Currently active location in Home
   final String? selectedAddress;
+  final double? selectedLatitude;
+  final double? selectedLongitude;
 
   // Last location selected from Map
   final String? lastMapAddress;
@@ -31,7 +35,11 @@ class LocationState {
   const LocationState({
     this.status = LocationStatus.initial,
     this.currentAddress,
+    this.currentLatitude,
+    this.currentLongitude,
     this.selectedAddress,
+    this.selectedLatitude,
+    this.selectedLongitude,
     this.lastMapAddress,
     this.lastMapLatitude,
     this.lastMapLongitude,
@@ -43,13 +51,25 @@ class LocationState {
     this.searchError,
   });
 
+  /// True when the pickup has an address and coordinates, which is what a
+  /// ride request needs.
+  bool get hasSelectedCoordinates =>
+      selectedAddress != null &&
+      selectedAddress!.isNotEmpty &&
+      selectedLatitude != null &&
+      selectedLongitude != null;
+
   LocationState copyWith({
     LocationStatus? status,
 
     String? currentAddress,
+    double? currentLatitude,
+    double? currentLongitude,
     bool clearCurrentAddress = false,
 
     String? selectedAddress,
+    double? selectedLatitude,
+    double? selectedLongitude,
     bool clearSelectedAddress = false,
 
     String? lastMapAddress,
@@ -76,9 +96,25 @@ class LocationState {
           ? null
           : currentAddress ?? this.currentAddress,
 
+      currentLatitude: clearCurrentAddress
+          ? null
+          : currentLatitude ?? this.currentLatitude,
+
+      currentLongitude: clearCurrentAddress
+          ? null
+          : currentLongitude ?? this.currentLongitude,
+
       selectedAddress: clearSelectedAddress
           ? null
           : selectedAddress ?? this.selectedAddress,
+
+      selectedLatitude: clearSelectedAddress
+          ? null
+          : selectedLatitude ?? this.selectedLatitude,
+
+      selectedLongitude: clearSelectedAddress
+          ? null
+          : selectedLongitude ?? this.selectedLongitude,
 
       lastMapAddress: clearLastMapLocation
           ? null

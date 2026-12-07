@@ -9,6 +9,13 @@ import 'package:uber/features/passenger/home/business_logic/location/location_cu
 import 'package:uber/features/passenger/map/business_logic/cubits/map_cubit/map_cubit.dart';
 import 'package:uber/features/passenger/map/business_logic/repos/map_repository.dart';
 import 'package:uber/features/passenger/map/data/services/map_service.dart';
+import 'package:uber/features/driver/home/business_logic/repos/driver_presence_repo.dart';
+import 'package:uber/features/driver/home/data/services/driver_presence_service.dart';
+import 'package:uber/features/ride/business_logic/cubits/driver_ride/driver_ride_cubit.dart';
+import 'package:uber/features/ride/business_logic/cubits/rider_ride/rider_ride_cubit.dart';
+import 'package:uber/features/ride/business_logic/repositories/ride_repository.dart';
+import 'package:uber/features/ride/data/services/ride_service.dart';
+import 'package:uber/features/ride/data/services/routing_service.dart';
 import 'package:uber/features/role/business_logic/cubits/role_cubit/role_cubit.dart';
 import 'package:uber/features/role/business_logic/repos/role_repository.dart';
 import 'package:uber/features/role/data/services/role_service.dart';
@@ -102,5 +109,46 @@ void configureDependencies() {
 
   getIt.registerFactory<DriverMapCubit>(
     () => DriverMapCubit(repository: getIt<DriverMapRepo>()),
+  );
+
+  // Rides: one service, one repository, used by both roles.
+  getIt.registerLazySingleton<RideService>(
+    () => RideService(
+      firestore: FirebaseFirestore.instance,
+      auth: FirebaseAuth.instance,
+    ),
+  );
+
+  getIt.registerLazySingleton<RoutingService>(() => RoutingService());
+
+  getIt.registerLazySingleton<RideRepository>(
+    () => RideRepository(
+      rideService: getIt<RideService>(),
+      routingService: getIt<RoutingService>(),
+    ),
+  );
+
+  // Passenger side of a ride
+  getIt.registerFactory<RiderRideCubit>(
+    () => RiderRideCubit(rideRepository: getIt<RideRepository>()),
+  );
+
+  // Driver presence and driver side of a ride
+  getIt.registerLazySingleton<DriverPresenceService>(
+    () => DriverPresenceService(
+      firestore: FirebaseFirestore.instance,
+      auth: FirebaseAuth.instance,
+    ),
+  );
+
+  getIt.registerLazySingleton<DriverPresenceRepo>(
+    () => DriverPresenceRepo(presenceService: getIt<DriverPresenceService>()),
+  );
+
+  getIt.registerFactory<DriverRideCubit>(
+    () => DriverRideCubit(
+      rideRepository: getIt<RideRepository>(),
+      presenceRepo: getIt<DriverPresenceRepo>(),
+    ),
   );
 }

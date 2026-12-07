@@ -20,36 +20,51 @@ class RoleService {
     return user;
   }
 
+  DocumentReference<Map<String, dynamic>> get _userDocument =>
+      _firestore.collection('users').doc(_user.uid);
+
   Future<String?> getRole() async {
-    final document = await _firestore
-        .collection('users')
-        .doc(_user.uid)
-        .get();
+    final document = await _userDocument.get();
 
     return document.data()?['role'] as String?;
   }
 
   Future<void> setRole(String role) async {
-    await _firestore.collection('users').doc(_user.uid).set({
+    await _userDocument.set({
       'role': role,
       'roleUpdatedAt': FieldValue.serverTimestamp(),
+      'roleSelectionPending': false,
     }, SetOptions(merge: true));
   }
 
-  // An account created moments ago is still in registration
-  // and gets to pick a role. Older accounts without a role
-  // are existing passengers.
-  bool isNewAccount() {
-    final metadata = _user.metadata;
+  /// Marks the account as waiting for a role choice. This is what makes
+  /// the decision survive closing the app: without it, the old check
+  /// (sign-in minus creation under 5 minutes) turned a new user into a
+  /// passenger forever once he came back an hour later.
+  Future<void> markRoleSelectionPending() async {
+    await _userDocument.set({
+      'roleSelectionPending': true,
+      'roleSelectionAskedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
 
-    final creationTime = metadata.creationTime;
+  /// A new account is one that has no role yet and has not made a choice
+  /// before. Both facts live in Firestore, so they outlive the app.
+  Future<bool> isNewAccount() async {
+    final document = await _userDocument.get();
+    final data = document.data();
 
-    final lastSignInTime = metadata.lastSignInTime;
+    // Nothing written for this account yet: it was just created.
+    if (data == null) return true;
 
-    if (creationTime == null || lastSignInTime == null) {
-      return false;
-    }
+    final role = data['role'];
 
-    return lastSignInTime.difference(creationTime).inMinutes < 5;
+    if (role is String && role.trim().isNotEmpty) return false;
+
+    // Already asked to choose and has not chosen yet.
+    if (data['roleSelectionPending'] == true) return true;
+
+    // Older accounts without a role are existing passengers.
+    return false;
   }
 }

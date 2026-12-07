@@ -14,7 +14,11 @@ class RoleRepository {
     await _roleService.setRole(role);
   }
 
-  bool isNewAccount() {
-    return _roleService.isNewAccount();
+  Future<bool> isNewAccount() async {
+    return await _roleService.isNewAccount();
+  }
+
+  Future<void> markRoleSelectionPending() async {
+    await _roleService.markRoleSelectionPending();
   }
 }

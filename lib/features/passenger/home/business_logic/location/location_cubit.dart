@@ -54,6 +54,19 @@ class LocationCubit extends Cubit<LocationState> {
       final lastMapLongitude = (lastMapLocation?['longitude'] as num?)
           ?.toDouble();
 
+      // Coordinates are needed to request a ride, not only the address.
+      final selectedSource = selectedLocation ?? legacyLocation;
+
+      final currentLatitude = (currentLocation?['latitude'] as num?)
+          ?.toDouble();
+      final currentLongitude = (currentLocation?['longitude'] as num?)
+          ?.toDouble();
+
+      final selectedLatitude = (selectedSource?['latitude'] as num?)
+          ?.toDouble();
+      final selectedLongitude = (selectedSource?['longitude'] as num?)
+          ?.toDouble();
+
       emit(
         state.copyWith(
           status: selectedAddress != null
@@ -61,9 +74,13 @@ class LocationCubit extends Cubit<LocationState> {
               : LocationStatus.initial,
 
           currentAddress: currentAddress,
+          currentLatitude: currentLatitude,
+          currentLongitude: currentLongitude,
           clearCurrentAddress: currentAddress == null,
 
           selectedAddress: selectedAddress,
+          selectedLatitude: selectedLatitude,
+          selectedLongitude: selectedLongitude,
           clearSelectedAddress: selectedAddress == null,
 
           lastMapAddress: lastMapAddress,
@@ -116,14 +133,20 @@ class LocationCubit extends Cubit<LocationState> {
           legacyLocation?['address'] as String? ??
           currentAddress;
 
+      final selectedSource = selectedLocation ?? legacyLocation;
+
       emit(
         state.copyWith(
           status: selectedAddress != null
               ? LocationStatus.success
               : LocationStatus.initial,
           currentAddress: currentAddress,
+          currentLatitude: (currentLocation?['latitude'] as num?)?.toDouble(),
+          currentLongitude: (currentLocation?['longitude'] as num?)?.toDouble(),
           clearCurrentAddress: currentAddress == null,
           selectedAddress: selectedAddress,
+          selectedLatitude: (selectedSource?['latitude'] as num?)?.toDouble(),
+          selectedLongitude: (selectedSource?['longitude'] as num?)?.toDouble(),
           clearSelectedAddress: selectedAddress == null,
           clearError: true,
         ),
@@ -209,9 +232,17 @@ class LocationCubit extends Cubit<LocationState> {
         state.copyWith(
           status: LocationStatus.success,
           currentAddress: newAddress,
+          currentLatitude: position.latitude,
+          currentLongitude: position.longitude,
           selectedAddress: selectAsSelected
               ? newAddress
               : state.selectedAddress,
+          selectedLatitude: selectAsSelected
+              ? position.latitude
+              : state.selectedLatitude,
+          selectedLongitude: selectAsSelected
+              ? position.longitude
+              : state.selectedLongitude,
           clearError: true,
         ),
       );
@@ -248,6 +279,8 @@ class LocationCubit extends Cubit<LocationState> {
         state.copyWith(
           status: LocationStatus.success,
           selectedAddress: address,
+          selectedLatitude: latitude,
+          selectedLongitude: longitude,
           clearError: true,
         ),
       );
@@ -309,6 +342,8 @@ class LocationCubit extends Cubit<LocationState> {
 
           // Make it the currently selected location
           selectedAddress: address,
+          selectedLatitude: latitude,
+          selectedLongitude: longitude,
 
           clearError: true,
         ),
@@ -352,6 +387,8 @@ class LocationCubit extends Cubit<LocationState> {
         state.copyWith(
           status: LocationStatus.success,
           selectedAddress: address,
+          selectedLatitude: latitude,
+          selectedLongitude: longitude,
           clearError: true,
         ),
       );

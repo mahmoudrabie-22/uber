@@ -8,6 +8,8 @@ import 'package:uber/core/widgets/navigation_widget.dart';
 import 'package:uber/features/passenger/home/presentation/screens/home_screen.dart';
 import 'package:uber/features/role/business_logic/cubits/role_cubit/role_cubit.dart';
 import 'package:uber/features/role/business_logic/cubits/role_cubit/role_state.dart';
+import 'package:uber/features/ride/business_logic/cubits/driver_ride/driver_ride_cubit.dart';
+import 'package:uber/features/ride/business_logic/cubits/rider_ride/rider_ride_cubit.dart';
 import 'package:uber/features/role/presentation/screens/role_selection_screen.dart';
 
 // Decides where a signed-in user lands:
@@ -25,37 +27,43 @@ class RoleGate extends StatelessWidget {
           switch (state.status) {
             case RoleStatus.loaded:
               if (state.role == driverRole) {
-                return NavigationWidget(
-                  items: const [
-                    BottomNavItem(icon: Icons.home_outlined, label: 'Home'),
-                  ],
-                  screens: [
-                    Center(
-                      child: BlocProvider(
-                        create: (_) => getIt<DriverMapCubit>()..startTracking(),
-                        child: const DriverHomeScreen(),
-                      ),
+                return MultiBlocProvider(
+                  providers: [
+                    BlocProvider(
+                      create: (_) => getIt<DriverMapCubit>()..startTracking(),
+                    ),
+                    BlocProvider(
+                      create: (_) => getIt<DriverRideCubit>()..initialize(),
                     ),
                   ],
+                  child: const NavigationWidget(
+                    items: [
+                      BottomNavItem(icon: Icons.home_outlined, label: 'Home'),
+                    ],
+                    screens: [DriverHomeScreen()],
+                  ),
                 );
               }
 
-              return const NavigationWidget(
-                items: [
-                  BottomNavItem(icon: Icons.home_outlined, label: 'Home'),
-                  BottomNavItem(icon: Icons.explore_outlined, label: 'Explore'),
-                  BottomNavItem(
-                    icon: Icons.receipt_long_outlined,
-                    label: 'Activity',
-                  ),
-                  BottomNavItem(icon: Icons.person_outline, label: 'Account'),
-                ],
-                screens: [
-                  Center(child: HomeScreen()),
-                  Center(child: Text('Explore Screen')),
-                  Center(child: Text('Activity Screen')),
-                  Center(child: Text('Account Screen')),
-                ],
+              return BlocProvider(
+                create: (_) => getIt<RiderRideCubit>(),
+                child: const NavigationWidget(
+                  items: [
+                    BottomNavItem(icon: Icons.home_outlined, label: 'Home'),
+                    BottomNavItem(icon: Icons.explore_outlined, label: 'Explore'),
+                    BottomNavItem(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'Activity',
+                    ),
+                    BottomNavItem(icon: Icons.person_outline, label: 'Account'),
+                  ],
+                  screens: [
+                    HomeScreen(),
+                    Center(child: Text('Explore Screen')),
+                    Center(child: Text('Activity Screen')),
+                    Center(child: Text('Account Screen')),
+                  ],
+                ),
               );
             case RoleStatus.needsRole:
               return const RoleSelectionScreen();

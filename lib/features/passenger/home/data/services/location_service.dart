@@ -5,6 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 
+import 'package:uber/core/config/app_config.dart';
+
 class LocationService {
   final FirebaseFirestore _firestore;
 
@@ -73,11 +75,18 @@ class LocationService {
     required double latitude,
     required double longitude,
   }) async {
+    if (!AppConfig.hasGeoapifyKey) {
+      throw Exception(
+        'Geoapify key is missing. Run with '
+        '--dart-define=GEOAPIFY_API_KEY=your_key',
+      );
+    }
+
     final uri = Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
       'lat': latitude.toString(),
       'lon': longitude.toString(),
       'lang': 'ar',
-      'apiKey': 'f4a6172428db44679337e465c1c0a960',
+      'apiKey': AppConfig.geoapifyApiKey,
     });
 
     final response = await http
@@ -231,13 +240,20 @@ class LocationService {
       return [];
     }
 
+    if (!AppConfig.hasGeoapifyKey) {
+      throw Exception(
+        'Geoapify key is missing. Run with '
+        '--dart-define=GEOAPIFY_API_KEY=your_key',
+      );
+    }
+
     final uri = Uri.https('api.geoapify.com', '/v1/geocode/search', {
       'text': query.trim(),
       'format': 'json',
       'limit': '5',
       'lang': 'ar',
       'filter': 'countrycode:eg',
-      'apiKey': 'f4a6172428db44679337e465c1c0a960',
+      'apiKey': AppConfig.geoapifyApiKey,
     });
 
     final response = await http

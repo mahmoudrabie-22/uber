@@ -13,6 +13,12 @@ import 'package:uber/features/passenger/home/presentation/widgets/custom_search_
 import 'package:uber/features/passenger/home/presentation/widgets/header_items_for_you.dart';
 import 'package:uber/features/passenger/home/presentation/widgets/items_for_you.dart';
 import 'package:uber/features/passenger/home/presentation/widgets/skeleton_widget.dart';
+import 'package:uber/features/ride/business_logic/cubits/rider_ride/rider_ride_cubit.dart';
+import 'package:uber/features/ride/business_logic/cubits/rider_ride/rider_ride_state.dart';
+import 'package:uber/features/ride/data/models/ride_place.dart';
+import 'package:uber/features/ride/presentation/screens/rider_ride_screen.dart';
+import 'package:uber/features/ride/presentation/widgets/destination_sheet.dart';
+import 'package:uber/features/ride/presentation/widgets/where_to_field.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -32,6 +38,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
 
       context.read<LocationCubit>().initializeLocation();
+
+      // Brings back a ride that was still running when the app was closed.
+      context.read<RiderRideCubit>().restoreActiveRide();
     });
   }
 
@@ -48,65 +57,140 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// "Where to?" opens the destination picker, then the ride screen.
+  Future<void> _openDestination() async {
+    final locationCubit = context.read<LocationCubit>();
+    final rideCubit = context.read<RiderRideCubit>();
+
+    // One ride at a time: an open ride has to be finished or cancelled
+    // before another one can be requested.
+    if (rideCubit.state.hasActiveRide) {
+      await _openActiveRide();
+      return;
+    }
+
+    final destination = await showDestinationSheet(context);
+
+    if (!mounted || destination == null) return;
+
+    final locationState = locationCubit.state;
+
+    if (!locationState.hasSelectedCoordinates) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Set your pickup location first')),
+      );
+      return;
+    }
+
+    final pickup = RidePlace(
+      latitude: locationState.selectedLatitude!,
+      longitude: locationState.selectedLongitude!,
+      address: locationState.selectedAddress!,
+    );
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: rideCubit,
+          child: RiderRideScreen(pickup: pickup, destination: destination),
+        ),
+      ),
+    );
+  }
+
+  /// Reopens the ride that is already running.
+  Future<void> _openActiveRide() async {
+    final rideCubit = context.read<RiderRideCubit>();
+    final ride = rideCubit.state.ride;
+
+    if (ride == null) return;
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: rideCubit,
+          child: RiderRideScreen(
+            pickup: ride.pickup,
+            destination: ride.destination,
+            resumeExistingRide: true,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<LocationCubit, LocationState>(
+    return BlocListener<RiderRideCubit, RiderRideState>(
+      listenWhen: (previous, current) =>
+          current.ride != null &&
+          current.ride!.status.isFinished &&
+          previous.ride?.status != current.ride!.status,
       listener: (context, state) {
-        debugPrint('CURRENT ADDRESS: ${state.currentAddress}');
-        debugPrint('SELECTED ADDRESS: ${state.selectedAddress}');
+        final status = state.ride?.status;
 
-        debugPrint(
-          'HOME CUBIT HASH: ${identityHashCode(context.read<LocationCubit>())}',
-        );
+        if (status == null) return;
 
-        if (state.status == LocationStatus.error &&
-            state.errorMessage != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.errorMessage!),
-              backgroundColor: Colors.red,
-            ),
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(status.label)));
+      },
+      child: BlocConsumer<LocationCubit, LocationState>(
+        listener: (context, state) {
+          if (state.status == LocationStatus.error &&
+              state.errorMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          final hasLocation =
+              state.selectedAddress != null &&
+              state.selectedAddress!.isNotEmpty;
+
+          final showSuccessAppBar = hasLocation;
+
+          final showCustomAppBar =
+              !hasLocation ||
+              (state.isLocationStatusKnown && !state.isEnabledLocation);
+
+          return SafeArea(
+            bottom: false,
+            child: _buildHomeContent([
+              if (showCustomAppBar)
+                CustomAppBar(
+                  onTap: () {
+                    context.read<LocationCubit>().handleLocationAction();
+                  },
+                ),
+
+              const SizedBox(height: 12),
+
+              if (showSuccessAppBar)
+                AppBarSuccessed(
+                  address: state.selectedAddress!,
+                  onTap: () => showBottomSheet(context),
+                ),
+
+              const SizedBox(height: 12),
+
+              if (!hasLocation) const SkeletonWidget(),
+
+              _ActiveRideBanner(onTap: _openActiveRide),
+            ]),
           );
-        }
-      },
-      builder: (context, state) {
-        final hasLocation =
-            state.selectedAddress != null && state.selectedAddress!.isNotEmpty;
-
-        final showSuccessAppBar = hasLocation;
-
-        final showCustomAppBar =
-            !hasLocation ||
-            (state.isLocationStatusKnown && !state.isEnabledLocation);
-
-        return _buildHomeContent([
-          if (showSuccessAppBar && !showCustomAppBar)
-            const SizedBox(height: 30),
-
-          if (showCustomAppBar)
-            CustomAppBar(
-              onTap: () {
-                context.read<LocationCubit>().handleLocationAction();
-              },
-            ),
-
-          const SizedBox(height: 16),
-
-          if (showSuccessAppBar)
-            AppBarSuccessed(
-              address: state.selectedAddress!,
-              onTap: () => showBottomSheet(context),
-            ),
-
-          const SizedBox(height: 16),
-
-          if (!hasLocation) const SkeletonWidget(),
-        ]);
-      },
+        },
+      ),
     );
   }
 
   Future<void> showBottomSheet(BuildContext context) async {
+    final locationCubit = context.read<LocationCubit>();
+
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -170,15 +254,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   if (!mounted || result == null) return;
 
-                  final location = result as Map<String, dynamic>;
+                  final location = RidePlace.tryParse(result);
 
-                  final isSaved = await context
-                      .read<LocationCubit>()
-                      .saveOtherLocation(
-                        latitude: (location['latitude'] as num).toDouble(),
-                        longitude: (location['longitude'] as num).toDouble(),
-                        address: location['address'] as String,
-                      );
+                  if (location == null) return;
+
+                  final isSaved = await locationCubit.saveOtherLocation(
+                    latitude: location.latitude,
+                    longitude: location.longitude,
+                    address: location.address,
+                  );
 
                   if (!mounted) return;
 
@@ -216,6 +300,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _buildHomeContent(List<Widget> children) {
     return ListView(
+      padding: const EdgeInsets.only(bottom: 120),
       children: [
         ...children,
 
@@ -225,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         const SizedBox(height: 16),
 
-        const CustomSearchWidget(hintText: 'Where to?', isLater: true),
+        WhereToField(onTap: _openDestination),
 
         const SizedBox(height: 16),
 
@@ -235,6 +320,71 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         const ItemsForYou(),
       ],
+    );
+  }
+}
+
+/// Shows up on Home while a ride is running, and brings the passenger back
+/// to the ride screen.
+class _ActiveRideBanner extends StatelessWidget {
+  const _ActiveRideBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<RiderRideCubit, RiderRideState>(
+      builder: (context, state) {
+        final ride = state.ride;
+
+        if (ride == null || !ride.status.isActive) {
+          return const SizedBox.shrink();
+        }
+
+        return GestureDetector(
+          onTap: onTap,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: myDarkGray,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.blueAccent, width: 1),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.directions_car, color: Colors.white),
+
+                const SizedBox(width: 12),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ride.status.label,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        ride.destination.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: myGrayFont, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Icon(Icons.arrow_forward_ios, color: myGrayFont, size: 16),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

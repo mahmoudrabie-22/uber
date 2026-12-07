@@ -29,7 +29,11 @@ class RoleCubit extends Cubit<RoleState> {
       }
 
       // New accounts pick a role right after registration.
-      if (_roleRepository.isNewAccount()) {
+      // The pending flag is stored in Firestore, so the choice is still
+      // asked for after the app is closed and reopened.
+      if (await _roleRepository.isNewAccount()) {
+        await _roleRepository.markRoleSelectionPending();
+
         emit(state.copyWith(status: RoleStatus.needsRole, clearError: true));
         return;
       }

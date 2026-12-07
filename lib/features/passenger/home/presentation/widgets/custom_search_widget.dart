@@ -13,11 +13,16 @@ class CustomSearchWidget extends StatefulWidget {
     this.hintText = 'Where to?',
     required this.isLater,
     this.enableLocationSearch = false,
+    this.onPlaceSelected,
   });
 
   final String hintText;
   final bool isLater;
   final bool enableLocationSearch;
+
+  /// When set, tapping a result hands the place to this callback instead of
+  /// saving it as the pickup location. Used by the destination sheet.
+  final void Function(Map<String, dynamic> place)? onPlaceSelected;
 
   @override
   State<CustomSearchWidget> createState() => _CustomSearchWidgetState();
@@ -51,6 +56,16 @@ class _CustomSearchWidgetState extends State<CustomSearchWidget> {
 
     _debounce?.cancel();
     FocusScope.of(context).unfocus();
+
+    // Destination mode: the caller decides what to do with the place.
+    final onPlaceSelected = widget.onPlaceSelected;
+
+    if (onPlaceSelected != null) {
+      _controller.clear();
+      cubit.searchPlaces('');
+      onPlaceSelected(place);
+      return;
+    }
 
     final success = await cubit.saveOtherLocation(
       latitude: (place['latitude'] as num).toDouble(),

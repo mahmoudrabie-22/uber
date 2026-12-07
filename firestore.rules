@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// Firestore security rules for the Uber clone.
+//
+// Deploy with:
+//   firebase deploy --only firestore:rules
+//
+// Everything is locked down by default: a document is only readable or
+// writable when the rules below say so explicitly.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // ---------------------------------------------------------------
+    // users/{uid}: the owner reads and writes his own document.
+    // ---------------------------------------------------------------
+    match /users/{uid} {
+      allow read, write: if isSelf(uid);
+    }
+
+    // ---------------------------------------------------------------
+    // drivers/{uid}: presence (online flag and position).
+    // The owner writes it. Any signed-in user can read it, because the
+    // passenger needs to see who is coming.
+    // ---------------------------------------------------------------
+    match /drivers/{uid} {
+      allow read: if signedIn();
+      allow write: if isSelf(uid);
+    }
+
+    // ---------------------------------------------------------------
+    // rides/{rideId}: created by the passenger, claimed by a driver,
+    // then moved forward by that driver.
+    // ---------------------------------------------------------------
+    match /rides/{rideId} {
+      function existing() {
+        return resource.data;
+      }
+
+      function incoming() {
+        return request.resource.data;
+      }
+
+      // The passenger sees his own rides, the assigned driver sees the
+      // ride he took, and every signed-in user can see open requests.
+      allow read: if signedIn() && (
+        existing().passengerId == request.auth.uid ||
+        existing().driverId == request.auth.uid ||
+        existing().status == 'requested'
+      );
+
+      // A passenger creates his own ride, always as an open request.
+      allow create: if signedIn() &&
+        incoming().passengerId == request.auth.uid &&
+        incoming().status == 'requested' &&
+        incoming().driverId == null &&
+        incoming().distanceMeters is number &&
+        incoming().durationSeconds is number &&
+        incoming().fare is number &&
+        incoming().pickup is map &&
+        incoming().destination is map;
+
+      allow update: if signedIn() && (
+        // The passenger cancels his own ride, before the trip starts,
+        // without touching the price or the route.
+        (
+          existing().passengerId == request.auth.uid &&
+          incoming().status == 'cancelled' &&
+          existing().status in ['requested', 'accepted', 'arriving'] &&
+          incoming().fare == existing().fare &&
+          incoming().passengerId == existing().passengerId
+        ) ||
+        // A driver claims an open request and becomes its driver.
+        (
+          existing().status == 'requested' &&
+          existing().driverId == null &&
+          incoming().status == 'accepted' &&
+          incoming().driverId == request.auth.uid &&
+          incoming().passengerId == existing().passengerId &&
+          incoming().fare == existing().fare
+        ) ||
+        // The assigned driver moves the ride forward.
+        (
+          existing().driverId == request.auth.uid &&
+          incoming().status in ['arriving', 'started', 'completed', 'cancelled'] &&
+          incoming().passengerId == existing().passengerId &&
+          incoming().fare == existing().fare
+        )
+      );
+
+      // Rides are history. They are never deleted from the app.
+      allow delete: if false;
+    }
+  }
+}

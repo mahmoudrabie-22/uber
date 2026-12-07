@@ -33,7 +33,7 @@ class FlutterMapWidget extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.example.uber',
+          userAgentPackageName: 'com.mahmoudrabie.uber',
         ),
         RichAttributionWidget(
           attributions: [TextSourceAttribution('© OpenStreetMap contributors')],

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:uber/core/widgets/bottom_nav_bar.dart';
-import 'package:uber/features/passenger/home/presentation/screens/home_screen.dart';
 
 class NavigationWidget extends StatefulWidget {
   const NavigationWidget({
@@ -24,11 +23,10 @@ class _NavigationWidgetState extends State<NavigationWidget> {
       extendBodyBehindAppBar: true,
       backgroundColor: const Color(0xff161616),
 
-      body: MediaQuery.removePadding(
-        context: context,
-        removeTop: true,
-        child: widget.screens[currentIndex],
-      ),
+      // Each screen handles its own SafeArea, so the system padding is
+      // left alone here. Removing it used to push the top bar under the
+      // notch on phones with a camera cutout.
+      body: widget.screens[currentIndex],
 
       bottomNavigationBar: FloatingBottomNavBar(
         items: widget.items,

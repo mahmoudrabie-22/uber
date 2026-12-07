@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:uber/features/driver/home/business_logic/cubits/driver_map/driver_map_cubit.dart';
@@ -19,23 +20,34 @@ class _FlutterMapFullScreenState extends State<FlutterMapFullScreen> {
   final MapController _mapController = MapController();
 
   bool _isReady = false;
-
   LatLng? _lastCenter;
 
-  /// Keeps the driver marker on screen: the camera moves with the driver
-  /// instead of letting the marker walk off the edge.
+  // Keeps the driver marker on screen: the camera moves with the driver.
   void _follow(LatLng location) {
     if (!_isReady) return;
-
     if (_lastCenter == location) return;
 
     _lastCenter = location;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_isReady) return;
-
       _mapController.move(location, _mapController.camera.zoom);
     });
+  }
+
+  // Opens the location switch or the app permission page, then retries.
+  Future<void> _openSettings() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+
+    if (!serviceEnabled) {
+      await Geolocator.openLocationSettings();
+    } else {
+      await Geolocator.openAppSettings();
+    }
+
+    if (!mounted) return;
+
+    context.read<DriverMapCubit>().startTracking();
   }
 
   @override
@@ -45,6 +57,9 @@ class _FlutterMapFullScreenState extends State<FlutterMapFullScreen> {
         final position = state.position;
 
         if (position == null) {
+          if (state.status == DriverMapStatus.error) {
+            return _blocked(context, state.errorMessage);
+          }
           return const Center(child: CircularProgressIndicator());
         }
 
@@ -57,16 +72,13 @@ class _FlutterMapFullScreenState extends State<FlutterMapFullScreen> {
           options: MapOptions(
             initialCenter: location,
             initialZoom: 16,
-            onMapReady: () {
-              _isReady = true;
-            },
+            onMapReady: () => _isReady = true,
           ),
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.mahmoudrabie.uber',
+              userAgentPackageName: 'com.example.uber',
             ),
-
             MarkerLayer(
               markers: [
                 Marker(
@@ -80,11 +92,35 @@ class _FlutterMapFullScreenState extends State<FlutterMapFullScreen> {
                 ),
               ],
             ),
-
             const OsmAttribution(),
           ],
         );
       },
+    );
+  }
+
+  Widget _blocked(BuildContext context, String? message) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.location_off, color: Colors.white70, size: 56),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              message ?? 'Location is not available',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+            ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: _openSettings,
+            child: const Text('Open settings'),
+          ),
+        ],
+      ),
     );
   }
 }

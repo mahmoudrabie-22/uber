@@ -20,13 +20,38 @@ class DriverMapCubit extends Cubit<DriverMapState> {
     emit(state.copyWith(status: DriverMapStatus.loading));
 
     try {
+      // Say exactly what is wrong, so the screen can ask him to fix it.
+      final serviceEnabled = await _repository.isLocationEnabled();
+
+      if (!serviceEnabled) {
+        emit(
+          state.copyWith(
+            status: DriverMapStatus.error,
+            errorMessage: 'Location is turned off on your phone',
+          ),
+        );
+        return;
+      }
+
+      final hasPermission = await _repository.checkAndRequestPermission();
+
+      if (!hasPermission) {
+        emit(
+          state.copyWith(
+            status: DriverMapStatus.error,
+            errorMessage: 'Location permission is not allowed for this app',
+          ),
+        );
+        return;
+      }
+
       final position = await _repository.getCurrentPosition();
 
       if (position == null) {
         emit(
           state.copyWith(
             status: DriverMapStatus.error,
-            errorMessage: 'Location permission denied or GPS disabled',
+            errorMessage: 'Could not get your location, try again',
           ),
         );
         return;

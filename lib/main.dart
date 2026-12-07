@@ -5,8 +5,8 @@ import 'package:uber/core/constants/strings.dart';
 import 'package:uber/core/di/dependency_injection.dart';
 import 'package:uber/core/helpers/auth_gate.dart';
 import 'package:uber/core/routers/app_routers.dart';
-import 'package:uber/features/home/business_logic/location/location_cubit.dart';
-import 'package:uber/features/home/business_logic/repositories/location_service_repo.dart';
+import 'package:uber/features/passenger/home/business_logic/location/location_cubit.dart';
+import 'package:uber/features/passenger/home/business_logic/repositories/location_service_repo.dart';
 
 import 'package:uber/features/signup/business_logic/repositories/get_countries_repository.dart';
 

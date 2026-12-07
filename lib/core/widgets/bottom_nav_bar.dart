@@ -9,15 +9,10 @@ class FloatingBottomNavBar extends StatelessWidget {
   const FloatingBottomNavBar({
     super.key,
     required this.currentIndex,
-    required this.onTap,
+    required this.onTap, required this.items,
   });
 
-  final List<BottomNavItem> items = const [
-    BottomNavItem(icon: Icons.home_outlined, label: 'Home'),
-    BottomNavItem(icon: Icons.explore_outlined, label: 'Explore'),
-    BottomNavItem(icon: Icons.receipt_long_outlined, label: 'Activity'),
-    BottomNavItem(icon: Icons.person_outline, label: 'Account'),
-  ];
+  final List<BottomNavItem> items ;
 
   @override
   Widget build(BuildContext context) {

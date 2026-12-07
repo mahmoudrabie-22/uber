@@ -1,11 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
-import 'package:uber/features/home/data/services/location_service.dart';
-import 'package:uber/features/home/business_logic/location/location_cubit.dart';
-import 'package:uber/features/map/business_logic/cubits/map_cubit/map_cubit.dart';
-import 'package:uber/features/map/business_logic/repos/map_repository.dart';
-import 'package:uber/features/map/data/services/map_service.dart';
+import 'package:uber/features/driver/home/business_logic/cubits/driver_map/driver_map_cubit.dart';
+import 'package:uber/features/driver/home/business_logic/repos/driver_map_repo.dart';
+import 'package:uber/features/driver/home/data/driver_map_service.dart';
+import 'package:uber/features/passenger/home/data/services/location_service.dart';
+import 'package:uber/features/passenger/home/business_logic/location/location_cubit.dart';
+import 'package:uber/features/passenger/map/business_logic/cubits/map_cubit/map_cubit.dart';
+import 'package:uber/features/passenger/map/business_logic/repos/map_repository.dart';
+import 'package:uber/features/passenger/map/data/services/map_service.dart';
+import 'package:uber/features/role/business_logic/cubits/role_cubit/role_cubit.dart';
+import 'package:uber/features/role/business_logic/repos/role_repository.dart';
+import 'package:uber/features/role/data/services/role_service.dart';
 import 'package:uber/features/signup/business_logic/repositories/email_auth_repository.dart';
 
 import 'package:uber/features/signup/business_logic/repositories/get_countries_repository.dart';
@@ -15,7 +21,7 @@ import 'package:uber/features/signup/data/services/email_auth_service.dart';
 import 'package:uber/features/signup/data/services/get_countries_web_services.dart';
 import 'package:uber/features/signup/data/services/google_auth_service.dart';
 import 'package:uber/features/signup/data/services/phone_auth_service.dart';
-import 'package:uber/features/home/business_logic/repositories/location_service_repo.dart';
+import 'package:uber/features/passenger/home/business_logic/repositories/location_service_repo.dart';
 
 final getIt = GetIt.instance;
 
@@ -68,5 +74,33 @@ void configureDependencies() {
   );
   getIt.registerFactory<MapCubit>(
     () => MapCubit(mapRepository: getIt<MapRepository>()),
+  );
+
+  // Role Service
+  getIt.registerLazySingleton<RoleService>(
+    () => RoleService(
+      firestore: FirebaseFirestore.instance,
+      auth: FirebaseAuth.instance,
+    ),
+  );
+
+  // Role Repository
+  getIt.registerLazySingleton<RoleRepository>(
+    () => RoleRepository(roleService: getIt<RoleService>()),
+  );
+
+  // Role Cubit
+  getIt.registerFactory<RoleCubit>(
+    () => RoleCubit(roleRepository: getIt<RoleRepository>()),
+  );
+
+  getIt.registerLazySingleton<DriverMapService>(() => DriverMapService());
+
+  getIt.registerLazySingleton<DriverMapRepo>(
+    () => DriverMapRepo(driverMapService: getIt<DriverMapService>()),
+  );
+
+  getIt.registerFactory<DriverMapCubit>(
+    () => DriverMapCubit(repository: getIt<DriverMapRepo>()),
   );
 }

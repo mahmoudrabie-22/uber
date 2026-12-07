@@ -1,0 +1,230 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:uber/core/constants/colors.dart';
+import 'package:uber/features/passenger/home/business_logic/location/location_cubit.dart';
+import 'package:uber/features/passenger/home/business_logic/location/location_state.dart';
+
+class CustomSearchWidget extends StatefulWidget {
+  const CustomSearchWidget({
+    super.key,
+    this.hintText = 'Where to?',
+    required this.isLater,
+    this.enableLocationSearch = false,
+  });
+
+  final String hintText;
+  final bool isLater;
+  final bool enableLocationSearch;
+
+  @override
+  State<CustomSearchWidget> createState() => _CustomSearchWidgetState();
+}
+
+class _CustomSearchWidgetState extends State<CustomSearchWidget> {
+  final TextEditingController _controller = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+
+  Timer? _debounce;
+
+  void _onSearchChanged(String query) {
+    if (!widget.enableLocationSearch) return;
+
+    _debounce?.cancel();
+
+    if (query.trim().isEmpty) {
+      context.read<LocationCubit>().searchPlaces('');
+      return;
+    }
+
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted) return;
+
+      context.read<LocationCubit>().searchPlaces(query);
+    });
+  }
+
+  Future<void> _selectPlace(Map<String, dynamic> place) async {
+    final cubit = context.read<LocationCubit>();
+
+    _debounce?.cancel();
+    FocusScope.of(context).unfocus();
+
+    final success = await cubit.saveOtherLocation(
+      latitude: (place['latitude'] as num).toDouble(),
+      longitude: (place['longitude'] as num).toDouble(),
+      address: place['address'] as String,
+    );
+
+    if (!mounted) return;
+
+    if (success) {
+      cubit.searchPlaces('');
+
+      // Close the Bottom Sheet after saving.
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: 60,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: myDarkGray,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.search, color: myGrayFont),
+              const SizedBox(width: 16),
+
+              Expanded(
+                child: TextFormField(
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  onChanged: _onSearchChanged,
+                  decoration: InputDecoration(
+                    hintText: widget.hintText,
+                    hintStyle: TextStyle(color: myGrayFont, fontSize: 16),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                    isDense: true,
+                  ),
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                  cursorColor: Colors.white,
+                ),
+              ),
+
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (context, value, child) {
+                  if (value.text.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return IconButton(
+                    onPressed: () {
+                      _controller.clear();
+
+                      if (widget.enableLocationSearch) {
+                        context.read<LocationCubit>().searchPlaces('');
+                      }
+                    },
+                    icon: Icon(Icons.close, color: myGrayFont),
+                  );
+                },
+              ),
+
+              if (widget.isLater)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: myVeryDarkGray,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.calendar_month, color: myGrayFont),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Later',
+                        style: TextStyle(color: myGrayFont, fontSize: 16),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+
+        if (widget.enableLocationSearch)
+          BlocBuilder<LocationCubit, LocationState>(
+            builder: (context, state) {
+              if (state.isSearching) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              if (state.searchError != null) {
+                return Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    state.searchError!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                );
+              }
+
+              if (state.searchResults.isEmpty) {
+                return const SizedBox.shrink();
+              }
+
+              return Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.3,
+                ),
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: myDarkGray,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: state.searchResults.length,
+                  separatorBuilder: (_, _) => Divider(
+                    color: myGrayFont.withValues(alpha: 0.2),
+                    height: 1,
+                  ),
+                  itemBuilder: (context, index) {
+                    final place = state.searchResults[index];
+
+                    return ListTile(
+                      leading: Icon(
+                        Icons.location_on_outlined,
+                        color: myGrayFont,
+                      ),
+                      title: Text(
+                        place['address'] as String,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
+                      ),
+                      onTap: () => _selectPlace(place),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
